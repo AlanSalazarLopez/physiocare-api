@@ -1,0 +1,25 @@
+# Maven
+target/
+*.class
+
+# NetBeans
+nbproject/private/
+build/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# Credenciales y config local
+.env
+*.env
+application-local.properties
+application-secrets.properties
+
+# IDE genérico
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
