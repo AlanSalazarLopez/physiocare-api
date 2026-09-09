@@ -1,0 +1,121 @@
+{
+  "id": "physiocare-local-env-example",
+  "name": "PhysioCare - Local (example)",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "fisioUsername",
+      "value": "fisio.ana",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "fisioPassword",
+      "value": "CambiaEstaPassword123!",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "fisioToken",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idFisioterapeuta",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "pacienteUsername",
+      "value": "paciente.juan",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "pacientePassword",
+      "value": "CambiaEstaPassword123!",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "pacienteToken",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idPacienteAuth",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idPacienteAdmin",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idExpediente",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idCita",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idTratamiento",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idRecordatorio",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "idAdminSecundario",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "fechaCita",
+      "value": "2026-10-15",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

@@ -1,6 +1,7 @@
 # Maven
 target/
 *.class
+!.mvn/wrapper/maven-wrapper.jar
 
 # NetBeans
 nbproject/private/
@@ -23,3 +24,22 @@ application-secrets.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log
+spring.log
+
+# Postman: NUNCA subir el environment real con contraseñas
+# Solo se sube physiocare-postman-environment.example.json (con placeholders)
+postman/physiocare-postman-environment.json
+
+# Carpetas locales generadas por la extensión de Postman en VS Code
+# (workspace scratch, no son parte del proyecto)
+postman/collections/
+postman/documents/
+postman/environments/
+postman/flows/
+postman/globals/
+postman/mocks/
+postman/specs/
+.postman/

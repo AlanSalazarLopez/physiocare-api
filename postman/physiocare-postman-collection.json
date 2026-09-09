@@ -1,0 +1,1532 @@
+{
+  "info": {
+    "name": "PhysioCare API",
+    "description": "Colección completa de la API REST de PhysioCare (clínica de fisioterapia Alfiari).\n\nORDEN RECOMENDADO DE EJECUCIÓN (primera vez, de arriba hacia abajo):\n1. Auth > Login - Admin (llena antes adminUsername/adminPassword en el Environment)\n2. Fisioterapeutas > Crear Fisioterapeuta (Admin) -> Login - Fisioterapeuta\n3. Auth > Registro Público - Paciente\n4. Pacientes > Crear Paciente (Admin/Fisio)\n5. Expedientes > Obtener Expediente por Paciente (Admin)\n6. Citas > Agendar Cita (esto crea la 'asignación' fisio-paciente que exige el RBAC)\n7. De ahí en adelante, cualquier carpeta funciona en cualquier orden.\n\nTodas las variables entre llaves dobles ({{...}}) viven en el Environment adjunto (physiocare-postman-environment.json) — nunca en este archivo. No hay ninguna credencial ni token hardcodeado aquí.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - Auth",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"{{adminUsername}}\",\n  \"contrasena\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requiere que ya exista el admin sembrado por AdminBootstrapRunner (o uno creado manualmente). Llena adminUsername/adminPassword en el Environment antes de correr esto."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - login exitoso', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('adminToken', jsonData.token);",
+                  "console.log('Token guardado en {{adminToken}}');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro Público - Paciente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"{{pacienteUsername}}\",\n  \"contrasena\": \"{{pacientePassword}}\",\n  \"nombreCompleto\": \"Juan Pérez López\",\n  \"email\": \"juan.perez@correo.com\",\n  \"fechaNacimiento\": \"1995-06-15\",\n  \"telefono\": \"4271234567\",\n  \"medioContacto\": \"EMAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Autoregistro público. No requiere token. Genera automáticamente su expediente clínico (regla de negocio)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 - registro exitoso', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('pacienteToken', jsonData.token);",
+                  "pm.environment.set('idPacienteAuth', jsonData.idUsuario);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - Paciente (autoregistrado)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"{{pacienteUsername}}\",\n  \"contrasena\": \"{{pacientePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corre esto después de 'Registro Público - Paciente' para refrescar el token si hace falta."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - login exitoso', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('pacienteToken', jsonData.token);",
+                  "console.log('Token guardado en {{pacienteToken}}');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Fisioterapeutas",
+      "item": [
+        {
+          "name": "Crear Fisioterapeuta (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fisioterapeutas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fisioterapeutas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"{{fisioUsername}}\",\n  \"contrasena\": \"{{fisioPassword}}\",\n  \"nombreCompleto\": \"Dra. Ana López\",\n  \"telefono\": \"4272222222\",\n  \"correo\": \"ana@physiocare.com\",\n  \"especialidad\": \"Rehabilitación deportiva\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo ADMIN puede crear fisioterapeutas."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idFisioterapeuta', jsonData.idFisioterapeuta);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - Fisioterapeuta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"{{fisioUsername}}\",\n  \"contrasena\": \"{{fisioPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Corre esto después de crear el fisioterapeuta para obtener su token."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - login exitoso', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('fisioToken', jsonData.token);",
+                  "console.log('Token guardado en {{fisioToken}}');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar Fisioterapeutas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fisioterapeutas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fisioterapeutas"
+              ]
+            },
+            "description": "ADMIN, FISIOTERAPEUTA o PACIENTE pueden listar (catálogo de terapeutas)."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Fisioterapeuta por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fisioterapeutas/{{idFisioterapeuta}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fisioterapeutas",
+                "{{idFisioterapeuta}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 - Pacientes",
+      "item": [
+        {
+          "name": "Crear Paciente (Admin/Fisio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pacientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pacientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Marta Ruiz\",\n  \"fechaNacimiento\": \"1990-05-20\",\n  \"telefono\": \"4271234567\",\n  \"email\": \"marta@correo.com\",\n  \"medioContacto\": \"WhatsApp\",\n  \"direccion\": \"Calle Falsa 123, Querétaro\",\n  \"contactoEmergencia\": \"Pedro Ruiz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Alta administrativa: genera usuario/contraseña automáticos y crea el expediente clínico automáticamente."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idPacienteAdmin', jsonData.idPaciente);",
+                  "// Response también trae nombreUsuarioGenerado y contrasenaTemporal."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar Pacientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pacientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pacientes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Paciente por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pacientes/{{idPacienteAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pacientes",
+                "{{idPacienteAdmin}}"
+              ]
+            },
+            "description": "ADMIN ve cualquiera; FISIOTERAPEUTA solo si está asignado (cita previa); PACIENTE solo su propio ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Desactivar Paciente (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pacientes/{{idPacienteAdmin}}/desactivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pacientes",
+                "{{idPacienteAdmin}}",
+                "desactivar"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 - desactivado', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 - Expedientes",
+      "item": [
+        {
+          "name": "Crear Expediente Manual (Admin) - caso excepcional",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idPaciente\": \"{{idPacienteAdmin}}\",\n  \"antecedentes\": \"Ninguno relevante\",\n  \"diagnostico\": \"N/A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "NOTA: como los pacientes ya obtienen expediente automáticamente al registrarse, esta petición normalmente devuelve 422 (expediente duplicado). Este endpoint es solo para casos de excepción/migración manual. Solo ADMIN."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Expediente por Paciente (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes/paciente/{{idPacienteAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes",
+                "paciente",
+                "{{idPacienteAdmin}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idExpediente', jsonData.idExpediente);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener Expediente por Paciente (Fisio asignado)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes/paciente/{{idPacienteAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expedientes",
+                "paciente",
+                "{{idPacienteAdmin}}"
+              ]
+            },
+            "description": "Solo funciona si el fisioterapeuta ya tiene una cita agendada con ese paciente (correr primero 'Agendar Cita'). Si no, devuelve 403."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 - Citas",
+      "item": [
+        {
+          "name": "Agendar Cita (Paciente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/agendar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "agendar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idPaciente\": \"{{idPacienteAuth}}\",\n  \"idFisioterapeuta\": \"{{idFisioterapeuta}}\",\n  \"fecha\": \"{{fechaCita}}\",\n  \"horaInicio\": \"10:00:00\",\n  \"horaFin\": \"11:00:00\",\n  \"motivo\": \"Consulta general\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PACIENTE o ADMIN pueden agendar. Rechaza traslapes (409) para el mismo fisioterapeuta/fecha/horario."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idCita', jsonData.idCita);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reprogramar Cita",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/reprogramar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "reprogramar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idPaciente\": \"{{idPacienteAuth}}\",\n  \"idFisioterapeuta\": \"{{idFisioterapeuta}}\",\n  \"fecha\": \"{{fechaCita}}\",\n  \"horaInicio\": \"14:00:00\",\n  \"horaFin\": \"15:00:00\",\n  \"motivo\": \"Reprogramada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo el paciente dueño o ADMIN. Rechaza si la cita está CANCELADA o COMPLETADA."
+          },
+          "response": []
+        },
+        {
+          "name": "Confirmar Cita (Fisio/Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "confirmar"
+              ]
+            },
+            "description": "Cualquier FISIOTERAPEUTA o ADMIN puede confirmar (tarea administrativa de agenda, no requiere ser el fisio asignado)."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar Asistencia (Fisio asignado)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/asistencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "asistencia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estadoAsistencia\": \"ASISTIO\",\n  \"monto\": 350,\n  \"metodoPago\": \"EFECTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo ADMIN o el FISIOTERAPEUTA asignado a esta cita específica (@citaSecurity.esFisioterapeutaDeCita)."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar Pago (Fisio asignado)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/pago",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "pago"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estadoAsistencia\": \"ASISTIO\",\n  \"monto\": 350,\n  \"metodoPago\": \"EFECTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se puede registrar una vez por cita (rechaza pago duplicado con 422)."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Citas por Paciente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/paciente/{{idPacienteAuth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "paciente",
+                "{{idPacienteAuth}}"
+              ]
+            },
+            "description": "ADMIN/FISIOTERAPEUTA ven cualquiera; PACIENTE solo las suyas."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Citas por Fisioterapeuta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/fisioterapeuta/{{idFisioterapeuta}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "fisioterapeuta",
+                "{{idFisioterapeuta}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Citas por Fisioterapeuta y Fecha",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/fisioterapeuta/{{idFisioterapeuta}}/fecha?fecha={{fechaCita}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "fisioterapeuta",
+                "{{idFisioterapeuta}}",
+                "fecha"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "{{fechaCita}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Citas por Estado (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/estado?estado=PENDIENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                }
+              ]
+            },
+            "description": "Solo ADMIN."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar Cita",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "cancelar"
+              ]
+            },
+            "description": "Solo el paciente dueño o ADMIN. Rechaza si ya está COMPLETADA."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6 - Notas de Evolución (SOAP)",
+      "item": [
+        {
+          "name": "Crear Nota SOAP (Fisio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notas-evolucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notas-evolucion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idExpediente\": \"{{idExpediente}}\",\n  \"subjetivo\": \"Paciente reporta dolor leve en rodilla derecha\",\n  \"objetivo\": \"Rango de movimiento limitado a 80 grados, inflamación leve\",\n  \"planTratamiento\": \"Continuar terapia de fortalecimiento, 2 sesiones más por semana\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo FISIOTERAPEUTA. La nota queda firmada automáticamente por el usuario autenticado (no se puede suplantar a otro fisio). Los 3 campos SOAP son obligatorios."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Notas por Expediente (paginado)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notas-evolucion/expediente/{{idExpediente}}?page=0&size=10&sort=fecha,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notas-evolucion",
+                "expediente",
+                "{{idExpediente}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "sort",
+                  "value": "fecha,desc"
+                }
+              ]
+            },
+            "description": "ADMIN o el FISIOTERAPEUTA asignado al paciente dueño del expediente (vía cita real). Respuesta viene envuelta en un objeto Page (content, totalElements, totalPages, etc.)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7 - Tratamientos",
+      "item": [
+        {
+          "name": "Crear Tratamiento (Admin/Fisio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tratamientos/paciente/{{idPacienteAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tratamientos",
+                "paciente",
+                "{{idPacienteAdmin}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreTratamiento\": \"Rehabilitación de rodilla\",\n  \"descripcion\": \"Plan de fortalecimiento post-lesión de ligamento\",\n  \"fechaInicio\": \"{{fechaCita}}\",\n  \"fechaFin\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idTratamiento', jsonData.idTratamiento);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar Tratamientos por Paciente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tratamientos/paciente/{{idPacienteAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tratamientos",
+                "paciente",
+                "{{idPacienteAdmin}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Tratamientos Activos por Paciente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tratamientos/paciente/{{idPacienteAdmin}}/activos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tratamientos",
+                "paciente",
+                "{{idPacienteAdmin}}",
+                "activos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8 - Recordatorios",
+      "item": [
+        {
+          "name": "Crear Recordatorio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fisioToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recordatorios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recordatorios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCita\": \"{{idCita}}\",\n  \"canal\": \"EMAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "ADMIN o FISIOTERAPEUTA. No dispara envío real (email/SMS/WhatsApp no implementado)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idRecordatorio', jsonData.idRecordatorio);",
+                  "// Solo registra el recordatorio con estado PENDIENTE; no hay scheduler que lo envíe realmente (fuera de alcance documentado)."
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener Recordatorios por Cita",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recordatorios/cita/{{idCita}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recordatorios",
+                "cita",
+                "{{idCita}}"
+              ]
+            },
+            "description": "ADMIN, FISIOTERAPEUTA o PACIENTE."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9 - Admin",
+      "item": [
+        {
+          "name": "Crear Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"admin.secundario\",\n  \"contrasena\": \"PasswordSeguro123!\",\n  \"nombreAdmin\": \"Admin Secundario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Todo el controller exige ADMIN a nivel de clase (@PreAuthorize a nivel controller)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set('idAdminSecundario', jsonData.idAdmin);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar Admins",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Admin por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/{{idAdminSecundario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "{{idAdminSecundario}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10 - Usuarios",
+      "item": [
+        {
+          "name": "Listar Todos los Usuarios (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": "Devuelve la entidad Usuario completa (no un DTO acotado) — solo ADMIN."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Usuario por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{idPacienteAuth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{idPacienteAuth}}"
+              ]
+            },
+            "description": "ADMIN ve cualquiera; cualquier usuario puede ver su propio registro (#id == principal.idUsuario)."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Usuario por Username (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/username/{{pacienteUsername}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "username",
+                "{{pacienteUsername}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar Estado de Usuario (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{idPacienteAdmin}}/estado?nuevoEstado=INACTIVO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{idPacienteAdmin}}",
+                "estado"
+              ],
+              "query": [
+                {
+                  "key": "nuevoEstado",
+                  "value": "INACTIVO"
+                }
+              ]
+            },
+            "description": "Solo ADMIN. nuevoEstado debe ser ACTIVO o INACTIVO."
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar Mi Contraseña (autoservicio)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{pacienteToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/cambiar-contrasena",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "cambiar-contrasena"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contrasenaActual\": \"{{pacientePassword}}\",\n  \"nuevaContrasena\": \"NuevaPassword456!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cualquier usuario autenticado puede cambiar su propia contraseña (requiere conocer la actual; no es un flujo de 'olvidé mi contraseña')."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

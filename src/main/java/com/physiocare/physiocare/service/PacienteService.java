@@ -24,144 +24,147 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PacienteService {
 
-    private final PacienteRepository pacienteRepository;
-    private final UsuarioRepository usuarioRepository;
-    private final RolRepository rolRepository;
-    private final PasswordEncoder passwordEncoder;
+     private final PacienteRepository pacienteRepository;
+     private final UsuarioRepository usuarioRepository;
+     private final RolRepository rolRepository;
+     private final PasswordEncoder passwordEncoder;
+     private final ExpedienteClinicoService expedienteClinicoService;
 
-    @Transactional
-    public PacienteCreadoResponse crearPacienteAutogenerado(PacienteRequest request) {
-        Rol rolPaciente = rolRepository.findByNombreRol("PACIENTE")
-                .orElseThrow(() -> new IllegalStateException("El Rol 'PACIENTE' no existe en la base de datos"));
+     @Transactional
+     public PacienteCreadoResponse crearPacienteAutogenerado(PacienteRequest request) {
+         Rol rolPaciente = rolRepository.findByNombreRol("PACIENTE")
+                 .orElseThrow(() -> new IllegalStateException("El Rol 'PACIENTE' no existe en la base de datos"));
 
-        String usernameBase = generarUsernameBase(request.getNombreCompleto());
-        String usernameFinal = usernameBase;
-        int contador = 1;
+         String usernameBase = generarUsernameBase(request.getNombreCompleto());
+         String usernameFinal = usernameBase;
+         int contador = 1;
 
-        while (usuarioRepository.existsByNombreUsuario(usernameFinal)) {
-            usernameFinal = usernameBase + contador++;
-        }
+         while (usuarioRepository.existsByNombreUsuario(usernameFinal)) {
+             usernameFinal = usernameBase + contador++;
+         }
 
-        String contrasenaTemporal = generarPasswordTemporal(10);
+         String contrasenaTemporal = generarPasswordTemporal(10);
 
-        Usuario usuario = new Usuario();
-        usuario.setNombreUsuario(usernameFinal);
-        usuario.setContrasena(passwordEncoder.encode(contrasenaTemporal));
-        usuario.setEstado("ACTIVO");
-        usuario.setRol(rolPaciente);
+         Usuario usuario = new Usuario();
+         usuario.setNombreUsuario(usernameFinal);
+         usuario.setContrasena(passwordEncoder.encode(contrasenaTemporal));
+         usuario.setEstado("ACTIVO");
+         usuario.setRol(rolPaciente);
 
-        Usuario usuarioGuardado = usuarioRepository.save(usuario);
+         Usuario usuarioGuardado = usuarioRepository.save(usuario);
 
-        Paciente paciente = new Paciente();
-        paciente.setUsuario(usuarioGuardado);
-        paciente.setNombreCompleto(request.getNombreCompleto());
-        paciente.setFechaNacimiento(request.getFechaNacimiento());
-        paciente.setTelefono(request.getTelefono());
-        paciente.setEmail(request.getEmail());
-        paciente.setMedioContacto(request.getMedioContacto());
-        paciente.setDireccion(request.getDireccion());
-        paciente.setContactoEmergencia(request.getContactoEmergencia());
+         Paciente paciente = new Paciente();
+         paciente.setUsuario(usuarioGuardado);
+         paciente.setNombreCompleto(request.getNombreCompleto());
+         paciente.setFechaNacimiento(request.getFechaNacimiento());
+         paciente.setTelefono(request.getTelefono());
+         paciente.setEmail(request.getEmail());
+         paciente.setMedioContacto(request.getMedioContacto());
+         paciente.setDireccion(request.getDireccion());
+         paciente.setContactoEmergencia(request.getContactoEmergencia());
 
-        Paciente pacienteGuardado = pacienteRepository.save(paciente);
+         Paciente pacienteGuardado = pacienteRepository.save(paciente);
 
-        return PacienteCreadoResponse.builder()
-                .idPaciente(pacienteGuardado.getIdUsuario())
-                .nombreCompleto(pacienteGuardado.getNombreCompleto())
-                .fechaNacimiento(pacienteGuardado.getFechaNacimiento())
-                .telefono(pacienteGuardado.getTelefono())
-                .email(pacienteGuardado.getEmail())
-                .medioContacto(pacienteGuardado.getMedioContacto())
-                .direccion(pacienteGuardado.getDireccion())
-                .contactoEmergencia(pacienteGuardado.getContactoEmergencia())
-                .activo("ACTIVO".equalsIgnoreCase(usuarioGuardado.getEstado()))
-                .nombreUsuarioGenerado(usernameFinal)
-                .contrasenaTemporal(contrasenaTemporal)
-                .build();
-    }
+         expedienteClinicoService.crearExpediente(pacienteGuardado.getIdUsuario(), null, null);
 
-    @Transactional(readOnly = true)
-    public List<PacienteResponse> obtenerTodos() {
-        return pacienteRepository.findAll().stream()
-                .map(this::mapearAResponse)
-                .collect(Collectors.toList());
-    }
+         return PacienteCreadoResponse.builder()
+                 .idPaciente(pacienteGuardado.getIdUsuario())
+                 .nombreCompleto(pacienteGuardado.getNombreCompleto())
+                 .fechaNacimiento(pacienteGuardado.getFechaNacimiento())
+                 .telefono(pacienteGuardado.getTelefono())
+                 .email(pacienteGuardado.getEmail())
+                 .medioContacto(pacienteGuardado.getMedioContacto())
+                 .direccion(pacienteGuardado.getDireccion())
+                 .contactoEmergencia(pacienteGuardado.getContactoEmergencia())
+                 .activo("ACTIVO".equalsIgnoreCase(usuarioGuardado.getEstado()))
+                 .nombreUsuarioGenerado(usernameFinal)
+                 .contrasenaTemporal(contrasenaTemporal)
+                 .build();
+     }
 
-    @Transactional(readOnly = true)
-    public PacienteResponse obtenerPorIdResponse(Long idPaciente) {
-        Paciente paciente = pacienteRepository.findById(idPaciente)
-                .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
-        return mapearAResponse(paciente);
-    }
+     @Transactional(readOnly = true)
+     public List<PacienteResponse> obtenerTodos() {
+         return pacienteRepository.findAll().stream()
+                 .map(this::mapearAResponse)
+                 .collect(Collectors.toList());
+     }
 
-    @Transactional(readOnly = true)
-    public List<PacienteResponse> buscarPorNombre(String nombre) {
-        return pacienteRepository.findByNombreCompletoContainingIgnoreCase(nombre).stream()
-                .map(this::mapearAResponse)
-                .collect(Collectors.toList());
-    }
+     @Transactional(readOnly = true)
+     public PacienteResponse obtenerPorIdResponse(Long idPaciente) {
+         Paciente paciente = pacienteRepository.findById(idPaciente)
+                 .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
+         return mapearAResponse(paciente);
+     }
 
-    @Transactional
-    public PacienteResponse actualizarPerfil(Long idPaciente, PacienteRequest request) {
-        Paciente paciente = pacienteRepository.findById(idPaciente)
-                .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
+     @Transactional(readOnly = true)
+     public List<PacienteResponse> buscarPorNombre(String nombre) {
+         return pacienteRepository.findByNombreCompletoContainingIgnoreCase(nombre).stream()
+                 .map(this::mapearAResponse)
+                 .collect(Collectors.toList());
+     }
 
-        paciente.setNombreCompleto(request.getNombreCompleto());
-        paciente.setFechaNacimiento(request.getFechaNacimiento());
-        paciente.setTelefono(request.getTelefono());
-        paciente.setEmail(request.getEmail());
-        paciente.setMedioContacto(request.getMedioContacto());
-        paciente.setDireccion(request.getDireccion());
-        paciente.setContactoEmergencia(request.getContactoEmergencia());
+     @Transactional
+     public PacienteResponse actualizarPerfil(Long idPaciente, PacienteRequest request) {
+         Paciente paciente = pacienteRepository.findById(idPaciente)
+                 .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
 
-        return mapearAResponse(pacienteRepository.save(paciente));
-    }
+         paciente.setNombreCompleto(request.getNombreCompleto());
+         paciente.setFechaNacimiento(request.getFechaNacimiento());
+         paciente.setTelefono(request.getTelefono());
+         paciente.setEmail(request.getEmail());
+         paciente.setMedioContacto(request.getMedioContacto());
+         paciente.setDireccion(request.getDireccion());
+         paciente.setContactoEmergencia(request.getContactoEmergencia());
 
-    @Transactional
-    public void desactivarPaciente(Long idPaciente) {
-        Paciente paciente = pacienteRepository.findById(idPaciente)
-                .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
+         return mapearAResponse(pacienteRepository.save(paciente));
+     }
 
-        if (paciente.getUsuario() != null) {
-            paciente.getUsuario().setEstado("INACTIVO");
-            usuarioRepository.save(paciente.getUsuario());
-        }
-    }
+     @Transactional
+     public void desactivarPaciente(Long idPaciente) {
+         Paciente paciente = pacienteRepository.findById(idPaciente)
+                 .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
 
-    private String generarUsernameBase(String nombreCompleto) {
-        String textoLimpio = Normalizer.normalize(nombreCompleto.trim().toLowerCase(), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .replaceAll("[^a-z0-9]", "");
+         if (paciente.getUsuario() != null) {
+             paciente.getUsuario().setEstado("INACTIVO");
+             usuarioRepository.save(paciente.getUsuario());
+         }
+     }
 
-        if (textoLimpio.length() > 12) {
-            textoLimpio = textoLimpio.substring(0, 12);
-        }
+     private String generarUsernameBase(String nombreCompleto) {
+         String textoLimpio = Normalizer.normalize(nombreCompleto.trim().toLowerCase(), Normalizer.Form.NFD)
+                 .replaceAll("\\p{M}", "")
+                 .replaceAll("[^a-z0-9]", "");
 
-        return textoLimpio + ".pac";
-    }
+         if (textoLimpio.length() > 12) {
+             textoLimpio = textoLimpio.substring(0, 12);
+         }
 
-    private String generarPasswordTemporal(int longitud) {
-        String caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$!";
-        SecureRandom random = new SecureRandom();
-        StringBuilder sb = new StringBuilder(longitud);
+         return textoLimpio + ".pac";
+     }
 
-        for (int i = 0; i < longitud; i++) {
-            sb.append(caracteres.charAt(random.nextInt(caracteres.length())));
-        }
+     private String generarPasswordTemporal(int longitud) {
+         String caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$!";
+         SecureRandom random = new SecureRandom();
+         StringBuilder sb = new StringBuilder(longitud);
 
-        return sb.toString();
-    }
+         for (int i = 0; i < longitud; i++) {
+             sb.append(caracteres.charAt(random.nextInt(caracteres.length())));
+         }
 
-    public PacienteResponse mapearAResponse(Paciente p) {
-        return PacienteResponse.builder()
-                .idPaciente(p.getIdUsuario())
-                .nombreCompleto(p.getNombreCompleto())
-                .fechaNacimiento(p.getFechaNacimiento())
-                .telefono(p.getTelefono())
-                .email(p.getEmail())
-                .medioContacto(p.getMedioContacto())
-                .direccion(p.getDireccion())
-                .contactoEmergencia(p.getContactoEmergencia())
-                .activo(p.getUsuario() != null && "ACTIVO".equalsIgnoreCase(p.getUsuario().getEstado()))
-                .build();
-    }
+         return sb.toString();
+     }
+
+     public PacienteResponse mapearAResponse(Paciente p) {
+         return PacienteResponse.builder()
+                 .idPaciente(p.getIdUsuario())
+                 .nombreCompleto(p.getNombreCompleto())
+                 .fechaNacimiento(p.getFechaNacimiento())
+                 .telefono(p.getTelefono())
+                 .email(p.getEmail())
+                 .medioContacto(p.getMedioContacto())
+                 .direccion(p.getDireccion())
+                 .contactoEmergencia(p.getContactoEmergencia())
+                 .activo(p.getUsuario() != null && "ACTIVO".equalsIgnoreCase(p.getUsuario().getEstado()))
+                 .build();
+     }
 }
