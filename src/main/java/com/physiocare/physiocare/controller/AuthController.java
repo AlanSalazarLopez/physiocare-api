@@ -2,6 +2,7 @@ package com.physiocare.physiocare.controller;
 
 import com.physiocare.physiocare.dto.auth.AuthResponse;
 import com.physiocare.physiocare.dto.auth.LoginRequest;
+import com.physiocare.physiocare.dto.auth.PerfilUsuario;
 import com.physiocare.physiocare.dto.auth.RegisterRequest;
 import com.physiocare.physiocare.model.Paciente;
 import com.physiocare.physiocare.model.Usuario;
@@ -28,13 +29,7 @@ public class AuthController {
         UsuarioPrincipal principal = new UsuarioPrincipal(usuario);
         String token = jwtService.generateToken(principal);
 
-        AuthResponse response = AuthResponse.builder()
-                .idUsuario(usuario.getIdUsuario())
-                .nombreUsuario(usuario.getNombreUsuario())
-                .rol(usuario.getRol().getNombreRol())
-                .token(token)
-                .tipoToken("Bearer")
-                .build();
+        AuthResponse response = construirRespuesta(usuario, token).build();
 
         return ResponseEntity.ok(response);
     }
@@ -55,15 +50,28 @@ public class AuthController {
         UsuarioPrincipal principal = new UsuarioPrincipal(usuario);
         String token = jwtService.generateToken(principal);
 
-        AuthResponse response = AuthResponse.builder()
-                .idUsuario(usuario.getIdUsuario())
-                .nombreUsuario(usuario.getNombreUsuario())
-                .rol(usuario.getRol().getNombreRol())
-                .token(token)
-                .tipoToken("Bearer")
+        AuthResponse response = construirRespuesta(usuario, token)
                 .mensaje("Registro exitoso")
                 .build();
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * B9: base común de la respuesta de login y registro, con rol, ids de perfil y nombre
+     * para que el frontend redirija por rol sin decodificar el JWT.
+     */
+    private AuthResponse.AuthResponseBuilder construirRespuesta(Usuario usuario, String token) {
+        PerfilUsuario perfil = authService.obtenerPerfil(usuario);
+
+        return AuthResponse.builder()
+                .idUsuario(usuario.getIdUsuario())
+                .nombreUsuario(usuario.getNombreUsuario())
+                .rol(usuario.getRol().getNombreRol())
+                .idPaciente(perfil.idPaciente())
+                .idFisioterapeuta(perfil.idFisioterapeuta())
+                .nombre(perfil.nombre())
+                .token(token)
+                .tipoToken("Bearer");
     }
 }

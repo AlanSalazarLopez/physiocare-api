@@ -39,6 +39,14 @@ public class PacienteController {
         return ResponseEntity.ok(pacienteService.obtenerPorIdResponse(id));
     }
 
+    // B1: editar datos del paciente (no toca usuario ni contraseña)
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<PacienteResponse> actualizarPaciente(@PathVariable Long id,
+                                                               @Valid @RequestBody PacienteRequest request) {
+        return ResponseEntity.ok(pacienteService.actualizarPerfil(id, request));
+    }
+
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> desactivarPaciente(@PathVariable Long id) {

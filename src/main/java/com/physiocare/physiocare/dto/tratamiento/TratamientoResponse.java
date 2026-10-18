@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @Builder
@@ -14,9 +14,10 @@ import java.math.BigDecimal;
 public class TratamientoResponse {
 
     private Long idTratamiento;
-    private String nombre;
+    private Long idPaciente;
+    private String nombreTratamiento;
     private String descripcion;
-    private Integer duracionMinutos;
-    private BigDecimal precio;
-    private Boolean activo;
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
+    private String estado;
 }

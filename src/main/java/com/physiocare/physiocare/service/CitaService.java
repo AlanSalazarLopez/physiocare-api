@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.service;
 
+import com.physiocare.physiocare.dto.cita.CitaResponse;
 import com.physiocare.physiocare.exception.AccesoNoAutorizadoException;
 import com.physiocare.physiocare.exception.CitaNoDisponibleException;
 import com.physiocare.physiocare.exception.NegocioException;
@@ -20,6 +21,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +32,9 @@ public class CitaService {
     private static final String ESTADO_CONFIRMADA = "CONFIRMADA";
     private static final String ESTADO_COMPLETADA = "COMPLETADA";
     private static final String ESTADO_CANCELADA = "CANCELADA";
+
+    private static final Set<String> ESTADOS_VALIDOS =
+            Set.of(ESTADO_PENDIENTE, ESTADO_CONFIRMADA, ESTADO_COMPLETADA, ESTADO_CANCELADA);
 
     private static final String ASISTENCIA_PENDIENTE = "PENDIENTE";
     private static final String ASISTENCIA_ASISTIO = "ASISTIO";
@@ -45,8 +51,8 @@ public class CitaService {
     private final FisioterapeutaRepository fisioterapeutaRepository;
 
     @Transactional
-    public Cita agendarCita(Long idPaciente, Long idFisioterapeuta, LocalDate fecha,
-                             LocalTime horaInicio, LocalTime horaFin, String motivo) {
+    public CitaResponse agendarCita(Long idPaciente, Long idFisioterapeuta, LocalDate fecha,
+                                    LocalTime horaInicio, LocalTime horaFin, String motivo) {
         validarRangoHorario(horaInicio, horaFin);
         
         Paciente paciente = pacienteRepository.findById(idPaciente)
@@ -68,12 +74,12 @@ public class CitaService {
         cita.setEstadoAsistencia(ASISTENCIA_PENDIENTE);
         cita.setEstadoPago(PAGO_PENDIENTE);
 
-        return citaRepository.save(cita);
+        return aRespuesta(citaRepository.save(cita));
     }
 
     @Transactional
-    public Cita reprogramarCita(Long idCita, LocalDate nuevaFecha, LocalTime nuevaHoraInicio,
-                                LocalTime nuevaHoraFin, Usuario usuarioAutenticado) {
+    public CitaResponse reprogramarCita(Long idCita, LocalDate nuevaFecha, LocalTime nuevaHoraInicio,
+                                        LocalTime nuevaHoraFin, Usuario usuarioAutenticado) {
         validarRangoHorario(nuevaHoraInicio, nuevaHoraFin);
         
         Cita cita = obtenerCitaOLanzar(idCita);
@@ -95,11 +101,11 @@ public class CitaService {
         cita.setHoraFin(nuevaHoraFin);
         cita.setEstado(ESTADO_PENDIENTE);
 
-        return citaRepository.save(cita);
+        return aRespuesta(citaRepository.save(cita));
     }
 
     @Transactional
-    public Cita cancelarCita(Long idCita, Usuario usuarioAutenticado) {
+    public CitaResponse cancelarCita(Long idCita, String motivo, Usuario usuarioAutenticado) {
         Cita cita = obtenerCitaOLanzar(idCita);
         validarPropietarioDeCitaOAdmin(cita, usuarioAutenticado);
 
@@ -108,11 +114,12 @@ public class CitaService {
         }
 
         cita.setEstado(ESTADO_CANCELADA);
-        return citaRepository.save(cita);
+        cita.setMotivoCancelacion(normalizarTexto(motivo));
+        return aRespuesta(citaRepository.save(cita));
     }
 
     @Transactional
-    public Cita confirmarCita(Long idCita, Usuario usuarioAutenticado) {
+    public CitaResponse confirmarCita(Long idCita, Usuario usuarioAutenticado) {
         validarRolEsAdminOFisioterapeuta(usuarioAutenticado);
         Cita cita = obtenerCitaOLanzar(idCita);
 
@@ -121,7 +128,7 @@ public class CitaService {
         }
 
         cita.setEstado(ESTADO_CONFIRMADA);
-        return citaRepository.save(cita);
+        return aRespuesta(citaRepository.save(cita));
     }
 
     private void verificarDisponibilidad(Long idFisioterapeuta, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
@@ -154,7 +161,7 @@ public class CitaService {
     }
 
     @Transactional
-    public Cita registrarAsistencia(Long idCita, String estadoAsistencia, Usuario usuarioAutenticado) {
+    public CitaResponse registrarAsistencia(Long idCita, String estadoAsistencia, Usuario usuarioAutenticado) {
         validarRolEsAdminOFisioterapeuta(usuarioAutenticado);
 
         if (!ASISTENCIA_ASISTIO.equals(estadoAsistencia) && !ASISTENCIA_NO_ASISTIO.equals(estadoAsistencia)) {
@@ -164,11 +171,11 @@ public class CitaService {
         Cita cita = obtenerCitaOLanzar(idCita);
         cita.setEstadoAsistencia(estadoAsistencia);
         cita.setFechaRegistroAsistencia(LocalDateTime.now());
-        return citaRepository.save(cita);
+        return aRespuesta(citaRepository.save(cita));
     }
 
     @Transactional
-    public Cita registrarPago(Long idCita, BigDecimal monto, String metodoPago, String referenciaPago, Usuario usuarioAutenticado) {
+    public CitaResponse registrarPago(Long idCita, BigDecimal monto, String metodoPago, String referenciaPago, Usuario usuarioAutenticado) {
         validarRolEsAdminOFisioterapeuta(usuarioAutenticado);
 
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
@@ -186,31 +193,101 @@ public class CitaService {
         cita.setReferenciaPago(referenciaPago);
         cita.setEstadoPago(PAGO_PAGADO);
         cita.setFechaPago(LocalDateTime.now());
-        return citaRepository.save(cita);
+        return aRespuesta(citaRepository.save(cita));
     }
 
     @Transactional(readOnly = true)
-    public List<Cita> listarPorPaciente(Long idPaciente) {
-        return citaRepository.findByPacienteIdUsuario(idPaciente);
+    public List<CitaResponse> listarPorPaciente(Long idPaciente) {
+        return aRespuestas(citaRepository.findByPacienteIdUsuario(idPaciente));
     }
 
     @Transactional(readOnly = true)
-    public List<Cita> listarPorFisioterapeuta(Long idFisioterapeuta) {
-        return citaRepository.findByFisioterapeutaIdUsuario(idFisioterapeuta);
+    public List<CitaResponse> listarPorFisioterapeuta(Long idFisioterapeuta) {
+        return aRespuestas(citaRepository.findByFisioterapeutaIdUsuario(idFisioterapeuta));
     }
 
     @Transactional(readOnly = true)
-    public List<Cita> listarPorFisioterapeutaYFecha(Long idFisioterapeuta, LocalDate fecha) {
-        return citaRepository.findByFisioterapeutaIdUsuarioAndFecha(idFisioterapeuta, fecha);
+    public List<CitaResponse> listarPorFisioterapeutaYFecha(Long idFisioterapeuta, LocalDate fecha) {
+        return aRespuestas(citaRepository.findByFisioterapeutaIdUsuarioAndFecha(idFisioterapeuta, fecha));
     }
 
     @Transactional(readOnly = true)
-    public List<Cita> listarPorEstado(String estado) {
-        return citaRepository.findByEstado(estado);
+    public List<CitaResponse> listarPorEstado(String estado) {
+        return aRespuestas(citaRepository.findByEstado(estado));
+    }
+
+    /**
+     * B5: listado general para ADMIN. Ambos filtros son opcionales y combinables.
+     * Un estado vacío se trata como "sin filtro"; un estado desconocido es un error de negocio (422).
+     */
+    @Transactional(readOnly = true)
+    public List<CitaResponse> listarTodas(LocalDate fecha, String estado) {
+        String estadoFiltro = normalizarEstadoFiltro(estado);
+
+        List<Cita> citas;
+        if (fecha != null && estadoFiltro != null) {
+            citas = citaRepository.findByFechaAndEstadoOrderByHoraInicioAsc(fecha, estadoFiltro);
+        } else if (fecha != null) {
+            citas = citaRepository.findByFechaOrderByHoraInicioAsc(fecha);
+        } else if (estadoFiltro != null) {
+            citas = citaRepository.findByEstadoOrderByFechaAscHoraInicioAsc(estadoFiltro);
+        } else {
+            citas = citaRepository.findAllByOrderByFechaAscHoraInicioAsc();
+        }
+        return aRespuestas(citas);
     }
 
     private Cita obtenerCitaOLanzar(Long idCita) {
         return citaRepository.findById(idCita)
                 .orElseThrow(() -> new ResourceNotFoundException("Cita", idCita));
+    }
+
+    // Recorta espacios; un texto vacío o en blanco se guarda como null.
+    private String normalizarTexto(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpio = texto.trim();
+        return limpio.isEmpty() ? null : limpio;
+    }
+
+    private String normalizarEstadoFiltro(String estado) {
+        String limpio = normalizarTexto(estado);
+        if (limpio == null) {
+            return null;
+        }
+        String mayusculas = limpio.toUpperCase(Locale.ROOT);
+        if (!ESTADOS_VALIDOS.contains(mayusculas)) {
+            throw new NegocioException("Estado inválido. Debe ser PENDIENTE, CONFIRMADA, COMPLETADA o CANCELADA.");
+        }
+        return mayusculas;
+    }
+
+    private List<CitaResponse> aRespuestas(List<Cita> citas) {
+        return citas.stream().map(this::aRespuesta).toList();
+    }
+
+    // Aplana la entidad: nombres e ids del paciente y del fisioterapeuta, sin exponer sus entidades.
+    private CitaResponse aRespuesta(Cita cita) {
+        return CitaResponse.builder()
+                .idCita(cita.getIdCita())
+                .idPaciente(cita.getPaciente().getIdUsuario())
+                .nombrePaciente(cita.getPaciente().getNombreCompleto())
+                .idFisioterapeuta(cita.getFisioterapeuta().getIdUsuario())
+                .nombreFisioterapeuta(cita.getFisioterapeuta().getNombreCompleto())
+                .fecha(cita.getFecha())
+                .horaInicio(cita.getHoraInicio())
+                .horaFin(cita.getHoraFin())
+                .estado(cita.getEstado())
+                .motivo(cita.getMotivo())
+                .motivoCancelacion(cita.getMotivoCancelacion())
+                .estadoAsistencia(cita.getEstadoAsistencia())
+                .fechaRegistroAsistencia(cita.getFechaRegistroAsistencia())
+                .monto(cita.getMonto())
+                .metodoPago(cita.getMetodoPago())
+                .estadoPago(cita.getEstadoPago())
+                .fechaPago(cita.getFechaPago())
+                .referenciaPago(cita.getReferenciaPago())
+                .build();
     }
 }

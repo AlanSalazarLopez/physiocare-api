@@ -16,6 +16,8 @@ import org.springframework.security.core.Authentication;
 import java.time.LocalDate;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -339,6 +341,182 @@ class CitaFlowIntegrationTest extends BaseIntegrationTest {
          mockMvc.perform(get("/api/citas/estado").param("estado", "PENDIENTE")
                          .with(authentication(comoAdmin)))
                  .andExpect(status().isOk());
+     }
+
+     // ------------------------------------------------------------------
+     // B6 - motivo de cancelación
+     // ------------------------------------------------------------------
+
+     @Test
+     @DisplayName("B6 - cancelar con motivo lo guarda y lo devuelve")
+     void cancelarConMotivoLoGuardaYLoDevuelve() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+
+         mockMvc.perform(patch("/api/citas/{id}/cancelar", idCita)
+                         .with(authentication(comoPaciente))
+                         .contentType(MediaType.APPLICATION_JSON)
+                         .content("{\"motivo\": \"Imprevisto de trabajo\"}"))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.estado").value("CANCELADA"))
+                 .andExpect(jsonPath("$.motivoCancelacion").value("Imprevisto de trabajo"));
+     }
+
+     @Test
+     @DisplayName("B6 - cancelar SIN cuerpo sigue funcionando y deja el motivo vacío")
+     void cancelarSinCuerpoSigueFuncionando() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+
+         mockMvc.perform(patch("/api/citas/{id}/cancelar", idCita)
+                         .with(authentication(comoPaciente)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.estado").value("CANCELADA"))
+                 .andExpect(jsonPath("$.motivoCancelacion").doesNotExist());
+     }
+
+     @Test
+     @DisplayName("B6 - un motivo en blanco se guarda como vacío")
+     void motivoEnBlancoSeGuardaVacio() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+
+         mockMvc.perform(patch("/api/citas/{id}/cancelar", idCita)
+                         .with(authentication(comoPaciente))
+                         .contentType(MediaType.APPLICATION_JSON)
+                         .content("{\"motivo\": \"   \"}"))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.estado").value("CANCELADA"))
+                 .andExpect(jsonPath("$.motivoCancelacion").doesNotExist());
+     }
+
+     @Test
+     @DisplayName("VALIDACIÓN - un motivo de más de 255 caracteres es rechazado (400)")
+     void motivoDemasiadoLargoEsRechazado() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+         String motivoLargo = "x".repeat(256);
+
+         mockMvc.perform(patch("/api/citas/{id}/cancelar", idCita)
+                         .with(authentication(comoPaciente))
+                         .contentType(MediaType.APPLICATION_JSON)
+                         .content("{\"motivo\": \"" + motivoLargo + "\"}"))
+                 .andExpect(status().isBadRequest())
+                 .andExpect(jsonPath("$.errores.motivo").exists());
+     }
+
+     @Test
+     @DisplayName("B6 - ADMIN también puede cancelar con motivo")
+     void adminCancelaConMotivo() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+
+         mockMvc.perform(patch("/api/citas/{id}/cancelar", idCita)
+                         .with(authentication(comoAdmin))
+                         .contentType(MediaType.APPLICATION_JSON)
+                         .content("{\"motivo\": \"Cancelada por la clinica\"}"))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.motivoCancelacion").value("Cancelada por la clinica"));
+     }
+
+     // ------------------------------------------------------------------
+     // B5 - listar todas las citas (ADMIN)
+     // ------------------------------------------------------------------
+
+     @Test
+     @DisplayName("B5 - ADMIN lista todas las citas con nombres de paciente y fisioterapeuta")
+     void adminListaTodasLasCitasConNombres() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+         String filtroCita = "$[?(@.idCita == " + idCita + ")]";
+
+         mockMvc.perform(get("/api/citas").with(authentication(comoAdmin)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath(filtroCita + ".nombrePaciente").value(hasItem(startsWith("Juan"))))
+                 .andExpect(jsonPath(filtroCita + ".nombreFisioterapeuta").value(hasItem(startsWith("Dra."))))
+                 .andExpect(jsonPath("$[*].paciente").doesNotExist())
+                 .andExpect(jsonPath("$[*].fisioterapeuta").doesNotExist());
+     }
+
+     @Test
+     @DisplayName("B5 - los filtros de fecha y estado se pueden combinar")
+     void listarTodasFiltraPorFechaYEstado() throws Exception {
+         Long idCita = agendarCitaYGuardarId("10:00:00", "11:00:00");
+         String filtroCita = "$[?(@.idCita == " + idCita + ")]";
+
+         // fecha y estado que coinciden: aparece, y todo lo devuelto es PENDIENTE
+         mockMvc.perform(get("/api/citas")
+                         .param("fecha", MANANA.toString())
+                         .param("estado", "PENDIENTE")
+                         .with(authentication(comoAdmin)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath(filtroCita + ".idCita").value(hasItem(idCita.intValue())))
+                 .andExpect(jsonPath("$[?(@.estado != 'PENDIENTE')]").isEmpty());
+
+         // solo estado: aparece
+         mockMvc.perform(get("/api/citas")
+                         .param("estado", "pendiente")
+                         .with(authentication(comoAdmin)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath(filtroCita + ".idCita").value(hasItem(idCita.intValue())));
+
+         // otra fecha: no aparece
+         mockMvc.perform(get("/api/citas")
+                         .param("fecha", MANANA.plusDays(400).toString())
+                         .with(authentication(comoAdmin)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath(filtroCita).isEmpty());
+
+         // otro estado: no aparece
+         mockMvc.perform(get("/api/citas")
+                         .param("fecha", MANANA.toString())
+                         .param("estado", "CANCELADA")
+                         .with(authentication(comoAdmin)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath(filtroCita).isEmpty());
+     }
+
+     @Test
+     @DisplayName("B5 - un estado desconocido en el filtro es rechazado (422)")
+     void listarTodasRechazaEstadoInvalido() throws Exception {
+         mockMvc.perform(get("/api/citas")
+                         .param("estado", "INVENTADO")
+                         .with(authentication(comoAdmin)))
+                 .andExpect(status().isUnprocessableEntity());
+     }
+
+     @Test
+     @DisplayName("RBAC - solo ADMIN puede listar todas las citas")
+     void soloAdminListaTodasLasCitas() throws Exception {
+         mockMvc.perform(get("/api/citas").with(authentication(comoFisio)))
+                 .andExpect(status().isForbidden());
+
+         mockMvc.perform(get("/api/citas").with(authentication(comoPaciente)))
+                 .andExpect(status().isForbidden());
+
+         mockMvc.perform(get("/api/citas"))
+                 .andExpect(status().isUnauthorized());
+     }
+
+     // ------------------------------------------------------------------
+     // CONTRATO - las citas salen como DTO
+     // ------------------------------------------------------------------
+
+     @Test
+     @DisplayName("CONTRATO - las respuestas de cita traen ids y nombres, no las entidades paciente/fisioterapeuta")
+     void respuestasDeCitaNoExponenEntidadesAnidadas() throws Exception {
+         mockMvc.perform(post("/api/citas/agendar")
+                         .with(authentication(comoPaciente))
+                         .contentType(MediaType.APPLICATION_JSON)
+                         .content(bodyCita("10:00:00", "11:00:00")))
+                 .andExpect(status().isCreated())
+                 .andExpect(jsonPath("$.idPaciente").value(idPaciente.intValue()))
+                 .andExpect(jsonPath("$.idFisioterapeuta").value(idFisioterapeuta.intValue()))
+                 .andExpect(jsonPath("$.nombrePaciente").value(startsWith("Juan")))
+                 .andExpect(jsonPath("$.nombreFisioterapeuta").value(startsWith("Dra.")))
+                 .andExpect(jsonPath("$.paciente").doesNotExist())
+                 .andExpect(jsonPath("$.fisioterapeuta").doesNotExist());
+
+         mockMvc.perform(get("/api/citas/paciente/{idPaciente}", idPaciente)
+                         .with(authentication(comoPaciente)))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$[0].nombrePaciente").exists())
+                 .andExpect(jsonPath("$[*].paciente").doesNotExist())
+                 .andExpect(jsonPath("$[*].fisioterapeuta").doesNotExist());
      }
 
      // ------------------------------------------------------------------

@@ -1,8 +1,9 @@
 package com.physiocare.physiocare.controller;
 
+import com.physiocare.physiocare.dto.cita.CancelarCitaRequest;
 import com.physiocare.physiocare.dto.cita.CitaRequest;
+import com.physiocare.physiocare.dto.cita.CitaResponse;
 import com.physiocare.physiocare.dto.cita.PagoAsistenciaUpdateRequest;
-import com.physiocare.physiocare.model.Cita;
 import com.physiocare.physiocare.security.UsuarioPrincipal;
 import com.physiocare.physiocare.service.CitaService;
 import jakarta.validation.Valid;
@@ -24,10 +25,18 @@ public class CitaController {
 
     private final CitaService citaService;
 
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<CitaResponse>> listarTodas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) String estado) {
+        return ResponseEntity.ok(citaService.listarTodas(fecha, estado));
+    }
+
     @PostMapping("/agendar")
     @PreAuthorize("hasAnyRole('PACIENTE', 'ADMIN')")
-    public ResponseEntity<Cita> agendarCita(@Valid @RequestBody CitaRequest request) {
-        Cita citaGuardada = citaService.agendarCita(
+    public ResponseEntity<CitaResponse> agendarCita(@Valid @RequestBody CitaRequest request) {
+        CitaResponse citaGuardada = citaService.agendarCita(
                 request.getIdPaciente(),
                 request.getIdFisioterapeuta(),
                 request.getFecha(),
@@ -40,11 +49,11 @@ public class CitaController {
 
     @PutMapping("/{id}/reprogramar")
     @PreAuthorize("hasAnyRole('PACIENTE', 'ADMIN')")
-    public ResponseEntity<Cita> reprogramarCita(
+    public ResponseEntity<CitaResponse> reprogramarCita(
             @PathVariable Long id,
             @Valid @RequestBody CitaRequest request,
             @AuthenticationPrincipal UsuarioPrincipal principal) {
-        Cita citaReprogramada = citaService.reprogramarCita(
+        CitaResponse citaReprogramada = citaService.reprogramarCita(
                 id,
                 request.getFecha(),
                 request.getHoraInicio(),
@@ -54,17 +63,20 @@ public class CitaController {
         return ResponseEntity.ok(citaReprogramada);
     }
 
+    // El cuerpo {motivo} es opcional: sin cuerpo la cita se cancela igual.
     @PatchMapping("/{id}/cancelar")
     @PreAuthorize("hasAnyRole('PACIENTE', 'ADMIN')")
-    public ResponseEntity<Cita> cancelarCita(
+    public ResponseEntity<CitaResponse> cancelarCita(
             @PathVariable Long id,
+            @RequestBody(required = false) @Valid CancelarCitaRequest request,
             @AuthenticationPrincipal UsuarioPrincipal principal) {
-        return ResponseEntity.ok(citaService.cancelarCita(id, principal.getUsuario()));
+        String motivo = (request != null) ? request.getMotivo() : null;
+        return ResponseEntity.ok(citaService.cancelarCita(id, motivo, principal.getUsuario()));
     }
 
     @PatchMapping("/{id}/confirmar")
     @PreAuthorize("hasAnyRole('ADMIN', 'FISIOTERAPEUTA')")
-    public ResponseEntity<Cita> confirmarCita(
+    public ResponseEntity<CitaResponse> confirmarCita(
             @PathVariable Long id,
             @AuthenticationPrincipal UsuarioPrincipal principal) {
         return ResponseEntity.ok(citaService.confirmarCita(id, principal.getUsuario()));
@@ -72,7 +84,7 @@ public class CitaController {
 
     @PatchMapping("/{id}/asistencia")
     @PreAuthorize("hasRole('ADMIN') or (hasRole('FISIOTERAPEUTA') and @citaSecurity.esFisioterapeutaDeCita(#id, principal.username))")
-    public ResponseEntity<Cita> registrarAsistencia(
+    public ResponseEntity<CitaResponse> registrarAsistencia(
             @PathVariable Long id,
             @Valid @RequestBody PagoAsistenciaUpdateRequest request,
             @AuthenticationPrincipal UsuarioPrincipal principal) {
@@ -82,7 +94,7 @@ public class CitaController {
 
     @PatchMapping("/{id}/pago")
     @PreAuthorize("hasRole('ADMIN') or (hasRole('FISIOTERAPEUTA') and @citaSecurity.esFisioterapeutaDeCita(#id, principal.username))")
-    public ResponseEntity<Cita> registrarPago(
+    public ResponseEntity<CitaResponse> registrarPago(
             @PathVariable Long id,
             @Valid @RequestBody PagoAsistenciaUpdateRequest request,
             @AuthenticationPrincipal UsuarioPrincipal principal) {
@@ -93,19 +105,19 @@ public class CitaController {
 
     @GetMapping("/paciente/{idPaciente}")
     @PreAuthorize("hasAnyRole('ADMIN', 'FISIOTERAPEUTA') or #idPaciente == principal.usuario.idUsuario")
-    public ResponseEntity<List<Cita>> listarPorPaciente(@PathVariable Long idPaciente) {
+    public ResponseEntity<List<CitaResponse>> listarPorPaciente(@PathVariable Long idPaciente) {
         return ResponseEntity.ok(citaService.listarPorPaciente(idPaciente));
     }
 
     @GetMapping("/fisioterapeuta/{idFisioterapeuta}")
     @PreAuthorize("hasAnyRole('ADMIN', 'FISIOTERAPEUTA')")
-    public ResponseEntity<List<Cita>> listarPorFisioterapeuta(@PathVariable Long idFisioterapeuta) {
+    public ResponseEntity<List<CitaResponse>> listarPorFisioterapeuta(@PathVariable Long idFisioterapeuta) {
         return ResponseEntity.ok(citaService.listarPorFisioterapeuta(idFisioterapeuta));
     }
 
     @GetMapping("/fisioterapeuta/{idFisioterapeuta}/fecha")
     @PreAuthorize("hasAnyRole('ADMIN', 'FISIOTERAPEUTA')")
-    public ResponseEntity<List<Cita>> listarPorFisioterapeutaYFecha(
+    public ResponseEntity<List<CitaResponse>> listarPorFisioterapeutaYFecha(
             @PathVariable Long idFisioterapeuta,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
         return ResponseEntity.ok(citaService.listarPorFisioterapeutaYFecha(idFisioterapeuta, fecha));
@@ -113,7 +125,7 @@ public class CitaController {
 
     @GetMapping("/estado")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Cita>> listarPorEstado(@RequestParam String estado) {
+    public ResponseEntity<List<CitaResponse>> listarPorEstado(@RequestParam String estado) {
         return ResponseEntity.ok(citaService.listarPorEstado(estado));
     }
 }

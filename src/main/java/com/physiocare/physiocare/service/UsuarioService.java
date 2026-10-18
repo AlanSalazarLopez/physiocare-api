@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.service;
 
+import com.physiocare.physiocare.dto.usuario.UsuarioResponse;
 import com.physiocare.physiocare.exception.NegocioException;
 import com.physiocare.physiocare.exception.ResourceNotFoundException;
 import com.physiocare.physiocare.model.Usuario;
@@ -22,35 +23,37 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
-    public List<Usuario> obtenerTodos() {
-        return usuarioRepository.findAll();
+    public List<UsuarioResponse> obtenerTodos() {
+        return usuarioRepository.findAll().stream()
+                .map(this::aRespuesta)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Usuario obtenerPorId(Long idUsuario) {
-        return usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario", idUsuario.toString()));
+    public UsuarioResponse obtenerPorId(Long idUsuario) {
+        return aRespuesta(buscarPorId(idUsuario));
     }
 
     @Transactional(readOnly = true)
-    public Usuario obtenerPorNombreUsuario(String nombreUsuario) {
-        return usuarioRepository.findByNombreUsuario(nombreUsuario)
+    public UsuarioResponse obtenerPorNombreUsuario(String nombreUsuario) {
+        Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario", nombreUsuario));
+        return aRespuesta(usuario);
     }
 
     @Transactional
-    public Usuario cambiarEstado(Long idUsuario, String nuevoEstado) {
+    public UsuarioResponse cambiarEstado(Long idUsuario, String nuevoEstado) {
         if (!ESTADO_ACTIVO.equals(nuevoEstado) && !ESTADO_INACTIVO.equals(nuevoEstado)) {
             throw new NegocioException("Estado inválido. Debe ser ACTIVO o INACTIVO.");
         }
-        Usuario usuario = obtenerPorId(idUsuario);
+        Usuario usuario = buscarPorId(idUsuario);
         usuario.setEstado(nuevoEstado);
-        return usuarioRepository.save(usuario);
+        return aRespuesta(usuarioRepository.save(usuario));
     }
 
     @Transactional
     public void cambiarContrasena(Long idUsuario, String contrasenaActual, String nuevaContrasena) {
-        Usuario usuario = obtenerPorId(idUsuario);
+        Usuario usuario = buscarPorId(idUsuario);
 
         if (!passwordEncoder.matches(contrasenaActual, usuario.getContrasena())) {
             throw new NegocioException("La contraseña actual es incorrecta.");
@@ -58,5 +61,21 @@ public class UsuarioService {
 
         usuario.setContrasena(passwordEncoder.encode(nuevaContrasena));
         usuarioRepository.save(usuario);
+    }
+
+    // Uso interno: devuelve la entidad. Nunca debe exponerse fuera del servicio.
+    private Usuario buscarPorId(Long idUsuario) {
+        return usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario", idUsuario.toString()));
+    }
+
+    // Aplana la entidad a lo que el cliente necesita: sin contraseña y con el rol como texto.
+    private UsuarioResponse aRespuesta(Usuario usuario) {
+        return UsuarioResponse.builder()
+                .idUsuario(usuario.getIdUsuario())
+                .nombreUsuario(usuario.getNombreUsuario())
+                .estado(usuario.getEstado())
+                .rol(usuario.getRol().getNombreRol())
+                .build();
     }
 }

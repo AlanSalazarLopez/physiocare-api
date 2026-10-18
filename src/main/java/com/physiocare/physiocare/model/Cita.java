@@ -41,6 +41,7 @@ public class Cita {
     private String estado; // PENDIENTE, CONFIRMADA, COMPLETADA, CANCELADA
 
     private String motivo;
+        private String motivoCancelacion;
 
     // --- asistencia ---
     @Column(name = "estado_asistencia", length = 20)

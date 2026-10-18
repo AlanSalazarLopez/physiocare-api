@@ -1,6 +1,7 @@
 package com.physiocare.physiocare.repository;
 
 import com.physiocare.physiocare.model.Cita;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,20 +12,42 @@ import java.util.List;
 
 public interface CitaRepository extends JpaRepository<Cita, Long> {
 
+    // Nota: los métodos de listado llevan @EntityGraph porque las respuestas (CitaResponse)
+    // leen el nombre del paciente y del fisioterapeuta; sin esto se dispararía una consulta
+    // adicional por cada fila (N+1).
+
     // Agenda de un paciente (portal de autoservicio)
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
     List<Cita> findByPacienteIdUsuario(Long idPaciente);
 
     // Agenda completa de un fisioterapeuta
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
     List<Cita> findByFisioterapeutaIdUsuario(Long idFisioterapeuta);
 
     // Agenda de un fisioterapeuta en un día específico (vista de calendario)
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
     List<Cita> findByFisioterapeutaIdUsuarioAndFecha(Long idFisioterapeuta, LocalDate fecha);
 
     // Filtrado por estado de la cita (PENDIENTE, CONFIRMADA, COMPLETADA, CANCELADA)
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
     List<Cita> findByEstado(String estado);
 
     // Filtrado para el módulo financiero: citas con pago pendiente/pagado
     List<Cita> findByEstadoPago(String estadoPago);
+
+    // --- Listado general para ADMIN (B5): una consulta por combinación de filtros ---
+
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
+    List<Cita> findAllByOrderByFechaAscHoraInicioAsc();
+
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
+    List<Cita> findByFechaOrderByHoraInicioAsc(LocalDate fecha);
+
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
+    List<Cita> findByEstadoOrderByFechaAscHoraInicioAsc(String estado);
+
+    @EntityGraph(attributePaths = {"paciente", "fisioterapeuta"})
+    List<Cita> findByFechaAndEstadoOrderByHoraInicioAsc(LocalDate fecha, String estado);
 
     /**
      * Valida si existe al menos una cita asociada entre el paciente y el fisioterapeuta.

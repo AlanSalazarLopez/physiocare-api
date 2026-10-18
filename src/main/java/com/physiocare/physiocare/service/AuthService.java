@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.service;
 
+import com.physiocare.physiocare.dto.auth.PerfilUsuario;
 import com.physiocare.physiocare.exception.AccesoNoAutorizadoException;
 import com.physiocare.physiocare.exception.ResourceNotFoundException;
 import com.physiocare.physiocare.exception.UsuarioYaExisteException;
@@ -24,145 +25,171 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class AuthService {
 
-     private static final String ESTADO_ACTIVO = "ACTIVO";
-     private static final String ESTADO_INACTIVO = "INACTIVO";
+    private static final String ESTADO_ACTIVO = "ACTIVO";
+    private static final String ESTADO_INACTIVO = "INACTIVO";
 
-     private static final String ROL_ADMIN = "ADMIN";
-     private static final String ROL_FISIOTERAPEUTA = "FISIOTERAPEUTA";
-     private static final String ROL_PACIENTE = "PACIENTE";
+    private static final String ROL_ADMIN = "ADMIN";
+    private static final String ROL_FISIOTERAPEUTA = "FISIOTERAPEUTA";
+    private static final String ROL_PACIENTE = "PACIENTE";
 
-     private final UsuarioRepository usuarioRepository;
-     private final RolRepository rolRepository;
-     private final PacienteRepository pacienteRepository;
-     private final FisioterapeutaRepository fisioterapeutaRepository;
-     private final AdminRepository adminRepository;
-     private final PasswordEncoder passwordEncoder;
-     private final ExpedienteClinicoService expedienteClinicoService;
+    private final UsuarioRepository usuarioRepository;
+    private final RolRepository rolRepository;
+    private final PacienteRepository pacienteRepository;
+    private final FisioterapeutaRepository fisioterapeutaRepository;
+    private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final ExpedienteClinicoService expedienteClinicoService;
 
-     // ------------------------------------------------------------------
-     // REGISTRO
-     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // REGISTRO
+    // ------------------------------------------------------------------
 
-     /**
-      * RF-01: crea el Usuario (con contraseña hasheada) y el perfil Paciente
-      * vinculado por @MapsId, en una sola transacción. También crea
-      * automáticamente su expediente clínico (RF-04: 1:1 estricto).
-      */
-     @Transactional public Paciente registrarPaciente(String nombreUsuario, String contrasenaPlano,
-                                    String nombreCompleto, LocalDate fechaNacimiento,
-                                    String telefono, String email, String medioContacto) {
-      Usuario usuario = crearUsuarioBase(nombreUsuario, contrasenaPlano, ROL_PACIENTE);
-      Paciente paciente = new Paciente();
-     paciente.setUsuario(usuario);
-     paciente.setNombreCompleto(nombreCompleto);
-     paciente.setFechaNacimiento(fechaNacimiento);
-     paciente.setTelefono(telefono);
-     paciente.setEmail(email);
-     paciente.setMedioContacto(medioContacto);
+    /**
+     * RF-01: crea el Usuario (con contraseña hasheada) y el perfil Paciente
+     * vinculado por @MapsId, en una sola transacción. También crea
+     * automáticamente su expediente clínico (RF-04: 1:1 estricto).
+     */
+    @Transactional
+    public Paciente registrarPaciente(String nombreUsuario, String contrasenaPlano,
+                                   String nombreCompleto, LocalDate fechaNacimiento,
+                                   String telefono, String email, String medioContacto) {
 
-      Paciente pacienteGuardado = pacienteRepository.save(paciente);
+        Usuario usuario = crearUsuarioBase(nombreUsuario, contrasenaPlano, ROL_PACIENTE);
 
-      expedienteClinicoService.crearExpediente(pacienteGuardado.getIdUsuario(), null, null);
+        Paciente paciente = new Paciente();
+        paciente.setUsuario(usuario);
+        paciente.setNombreCompleto(nombreCompleto);
+        paciente.setFechaNacimiento(fechaNacimiento);
+        paciente.setTelefono(telefono);
+        paciente.setEmail(email);
+        paciente.setMedioContacto(medioContacto);
 
-      return pacienteGuardado;
- }
+        Paciente pacienteGuardado = pacienteRepository.save(paciente);
 
-      /**
-       * Crea Usuario + perfil Fisioterapeuta. Pensado para que solo un ADMIN
-       * pueda invocarlo (la validación de rol del que hace la petición se
-       * hace en el controller/seguridad, no aquí).
-       */
-      @Transactional
-      public Fisioterapeuta registrarFisioterapeuta(String nombreUsuario, String contrasenaPlano,
-                                                      String nombreCompleto, String telefono,
-                                                      String correo, String especialidad) {
+        expedienteClinicoService.crearExpediente(pacienteGuardado.getIdUsuario(), null, null);
 
-           Usuario usuario = crearUsuarioBase(nombreUsuario, contrasenaPlano, ROL_FISIOTERAPEUTA);
+        return pacienteGuardado;
+    }
 
-           Fisioterapeuta fisioterapeuta = new Fisioterapeuta();
-          fisioterapeuta.setUsuario(usuario);
-          fisioterapeuta.setNombreCompleto(nombreCompleto);
-          fisioterapeuta.setTelefono(telefono);
-          fisioterapeuta.setCorreo(correo);
-          fisioterapeuta.setEspecialidad(especialidad);
+    /**
+     * Crea Usuario + perfil Fisioterapeuta. Pensado para que solo un ADMIN
+     * pueda invocarlo (la validación de rol del que hace la petición se
+     * hace en el controller/seguridad, no aquí).
+     */
+    @Transactional
+    public Fisioterapeuta registrarFisioterapeuta(String nombreUsuario, String contrasenaPlano,
+                                                    String nombreCompleto, String telefono,
+                                                    String correo, String especialidad) {
 
-           return fisioterapeutaRepository.save(fisioterapeuta);
-      }
+        Usuario usuario = crearUsuarioBase(nombreUsuario, contrasenaPlano, ROL_FISIOTERAPEUTA);
 
-      /**
-       * Crea Usuario + perfil Admin. En un sistema real este método debería
-       * estar restringido (solo lo dispara un admin existente o un seed inicial).
-       */
-      @Transactional
-      public Admin registrarAdmin(String nombreUsuario, String contrasenaPlano, String nombreAdmin) {
+        Fisioterapeuta fisioterapeuta = new Fisioterapeuta();
+        fisioterapeuta.setUsuario(usuario);
+        fisioterapeuta.setNombreCompleto(nombreCompleto);
+        fisioterapeuta.setTelefono(telefono);
+        fisioterapeuta.setCorreo(correo);
+        fisioterapeuta.setEspecialidad(especialidad);
 
-           Usuario usuario = crearUsuarioBase(nombreUsuario, contrasenaPlano, ROL_ADMIN);
+        return fisioterapeutaRepository.save(fisioterapeuta);
+    }
 
-           Admin admin = new Admin();
-          admin.setUsuario(usuario);
-          admin.setNombreAdmin(nombreAdmin);
+    /**
+     * Crea Usuario + perfil Admin. En un sistema real este método debería
+     * estar restringido (solo lo dispara un admin existente o un seed inicial).
+     */
+    @Transactional
+    public Admin registrarAdmin(String nombreUsuario, String contrasenaPlano, String nombreAdmin) {
 
-           return adminRepository.save(admin);
-      }
+        Usuario usuario = crearUsuarioBase(nombreUsuario, contrasenaPlano, ROL_ADMIN);
 
-      /**
-       * Lógica compartida por los tres registros: valida unicidad de
-       * nombreUsuario, hashea la contraseña y resuelve el Rol por nombre.
-       */
-      private Usuario crearUsuarioBase(String nombreUsuario, String contrasenaPlano, String nombreRol) {
-          if (usuarioRepository.existsByNombreUsuario(nombreUsuario)) {
-              throw new UsuarioYaExisteException(nombreUsuario);
-          }
+        Admin admin = new Admin();
+        admin.setUsuario(usuario);
+        admin.setNombreAdmin(nombreAdmin);
 
-           Rol rol = rolRepository.findByNombreRol(nombreRol)
-                  .orElseThrow(() -> new ResourceNotFoundException("Rol", nombreRol));
+        return adminRepository.save(admin);
+    }
 
-           Usuario usuario = new Usuario();
-          usuario.setNombreUsuario(nombreUsuario);
-          usuario.setContrasena(passwordEncoder.encode(contrasenaPlano));
-          usuario.setEstado(ESTADO_ACTIVO);
-          usuario.setRol(rol);
+    /**
+     * Lógica compartida por los tres registros: valida unicidad de
+     * nombreUsuario, hashea la contraseña y resuelve el Rol por nombre.
+     */
+    private Usuario crearUsuarioBase(String nombreUsuario, String contrasenaPlano, String nombreRol) {
+        if (usuarioRepository.existsByNombreUsuario(nombreUsuario)) {
+            throw new UsuarioYaExisteException(nombreUsuario);
+        }
 
-           return usuarioRepository.save(usuario);
-      }
+        Rol rol = rolRepository.findByNombreRol(nombreRol)
+                .orElseThrow(() -> new ResourceNotFoundException("Rol", nombreRol));
 
-      // ------------------------------------------------------------------
-      // AUTENTICACIÓN
-      // ------------------------------------------------------------------
+        Usuario usuario = new Usuario();
+        usuario.setNombreUsuario(nombreUsuario);
+        usuario.setContrasena(passwordEncoder.encode(contrasenaPlano));
+        usuario.setEstado(ESTADO_ACTIVO);
+        usuario.setRol(rol);
 
-      /**
-       * RF-03: valida credenciales y estado del usuario.
-       * No distingue en el mensaje si el usuario no existe o la contraseña
-       * es incorrecta, para no dar pistas a un atacante.
-       */
-      @Transactional(readOnly = true)
-      public Usuario autenticar(String nombreUsuario, String contrasenaPlano) {
+        return usuarioRepository.save(usuario);
+    }
 
-           Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
-                  .orElseThrow(() -> new AccesoNoAutorizadoException("Usuario o contraseña incorrectos."));
+    // ------------------------------------------------------------------
+    // AUTENTICACIÓN
+    // ------------------------------------------------------------------
 
-           if (ESTADO_INACTIVO.equals(usuario.getEstado())) {
-              throw new AccesoNoAutorizadoException("El usuario '" + nombreUsuario + "' está inactivo.");
-          }
+    /**
+     * RF-03: valida credenciales y estado del usuario.
+     * No distingue en el mensaje si el usuario no existe o la contraseña
+     * es incorrecta, para no dar pistas a un atacante.
+     */
+    @Transactional(readOnly = true)
+    public Usuario autenticar(String nombreUsuario, String contrasenaPlano) {
 
-           if (!passwordEncoder.matches(contrasenaPlano, usuario.getContrasena())) {
-              throw new AccesoNoAutorizadoException("Usuario o contraseña incorrectos.");
-          }
+        Usuario usuario = usuarioRepository.findByNombreUsuario(nombreUsuario)
+                .orElseThrow(() -> new AccesoNoAutorizadoException("Usuario o contraseña incorrectos."));
 
-          return usuario;
-     }
+        if (ESTADO_INACTIVO.equals(usuario.getEstado())) {
+            throw new AccesoNoAutorizadoException("El usuario '" + nombreUsuario + "' está inactivo.");
+        }
 
-     /**
-      * Helper para reglas de autoservicio en otros servicios (CitaService, etc.):
-      * lanza si el usuario autenticado no coincide con el idUsuario dueño del recurso,
-      * salvo que sea ADMIN.
-      */
-     public void validarPropietarioOAdmin(Usuario usuarioAutenticado, Long idUsuarioDueno) {
-         boolean esAdmin = ROL_ADMIN.equals(usuarioAutenticado.getRol().getNombreRol());
-         boolean esDueno = usuarioAutenticado.getIdUsuario().equals(idUsuarioDueno);
+        if (!passwordEncoder.matches(contrasenaPlano, usuario.getContrasena())) {
+            throw new AccesoNoAutorizadoException("Usuario o contraseña incorrectos.");
+        }
 
-          if (!esAdmin && !esDueno) {
-             throw new AccesoNoAutorizadoException("No tienes permiso para operar sobre este recurso.");
-         }
-     }
+        return usuario;
+    }
+
+    /**
+     * B9: resuelve el perfil asociado al usuario según su rol, para que el
+     * login devuelva el id de perfil y el nombre. Los tres perfiles comparten
+     * PK con Usuario (@MapsId), por eso se busca con findById(idUsuario).
+     */
+    @Transactional(readOnly = true)
+    public PerfilUsuario obtenerPerfil(Usuario usuario) {
+        Long id = usuario.getIdUsuario();
+
+        return switch (usuario.getRol().getNombreRol()) {
+            case ROL_PACIENTE -> pacienteRepository.findById(id)
+                    .map(p -> new PerfilUsuario(p.getIdUsuario(), null, p.getNombreCompleto()))
+                    .orElseGet(PerfilUsuario::vacio);
+            case ROL_FISIOTERAPEUTA -> fisioterapeutaRepository.findById(id)
+                    .map(f -> new PerfilUsuario(null, f.getIdUsuario(), f.getNombreCompleto()))
+                    .orElseGet(PerfilUsuario::vacio);
+            case ROL_ADMIN -> adminRepository.findById(id)
+                    .map(a -> new PerfilUsuario(null, null, a.getNombreAdmin()))
+                    .orElseGet(PerfilUsuario::vacio);
+            default -> PerfilUsuario.vacio();
+        };
+    }
+
+    /**
+     * Helper para reglas de autoservicio en otros servicios (CitaService, etc.):
+     * lanza si el usuario autenticado no coincide con el idUsuario dueño del recurso,
+     * salvo que sea ADMIN.
+     */
+    public void validarPropietarioOAdmin(Usuario usuarioAutenticado, Long idUsuarioDueno) {
+        boolean esAdmin = ROL_ADMIN.equals(usuarioAutenticado.getRol().getNombreRol());
+        boolean esDueno = usuarioAutenticado.getIdUsuario().equals(idUsuarioDueno);
+
+        if (!esAdmin && !esDueno) {
+            throw new AccesoNoAutorizadoException("No tienes permiso para operar sobre este recurso.");
+        }
+    }
 }

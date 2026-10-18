@@ -28,6 +28,23 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    /**
+     * S1: rutas que se sirven sin token. El frontend vive en
+     * src/main/resources/static del mismo Spring Boot, así que el navegador
+     * pide estos recursos antes de que exista un JWT.
+     */
+    private static final String[] RUTAS_PUBLICAS = {
+            "/api/auth/**",
+            "/health",
+            "/error",
+            "/",
+            "/index.html",
+            "/css/**",
+            "/js/**",
+            "/img/**",
+            "/favicon.ico"
+    };
+
     private final UserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
@@ -48,7 +65,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(RUTAS_PUBLICAS).permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptions -> exceptions

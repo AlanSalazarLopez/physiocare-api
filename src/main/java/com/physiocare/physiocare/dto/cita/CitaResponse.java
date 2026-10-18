@@ -26,6 +26,7 @@ public class CitaResponse {
     private LocalTime horaFin;
     private String estado;
     private String motivo;
+    private String motivoCancelacion;
 
     // Asistencia
     private String estadoAsistencia;
