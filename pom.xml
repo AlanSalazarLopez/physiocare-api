@@ -39,6 +39,17 @@
             </dependency>
             
 
+            <!-- Migraciones de base de datos (Flyway) -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-flyway</artifactId>
+            </dependency>
+            <dependency>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-database-postgresql</artifactId>
+                <scope>runtime</scope>
+            </dependency>
+
             <!-- Base de Datos y Lombok -->
             <dependency>
                 <groupId>org.postgresql</groupId>
