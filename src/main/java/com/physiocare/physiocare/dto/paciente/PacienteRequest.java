@@ -18,6 +18,7 @@ import java.time.LocalDate;
  * Las reglas vienen del JavaFX: nombre solo letras, teléfono de 10 dígitos
  * y fecha de nacimiento no futura. Los @Size evitan que un texto largo
  * llegue a la base y termine en un error 500.
+ * B10: medioContacto solo admite LLAMADA, WHATSAPP, MENSAJE o EMAIL.
  */
 @Data
 @Builder
@@ -42,7 +43,8 @@ public class PacienteRequest {
     @Size(max = 100, message = "El correo no puede exceder 100 caracteres")
     private String email;
 
-    @Size(max = 100, message = "El medio de contacto no puede exceder 100 caracteres")
+    @Pattern(regexp = "^$|^(LLAMADA|WHATSAPP|MENSAJE|EMAIL)$",
+             message = "El medio de contacto debe ser LLAMADA, WHATSAPP, MENSAJE o EMAIL")
     private String medioContacto;
 
     @Size(max = 255, message = "La dirección no puede exceder 255 caracteres")

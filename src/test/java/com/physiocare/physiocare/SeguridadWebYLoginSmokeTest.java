@@ -77,7 +77,7 @@ class SeguridadWebYLoginSmokeTest {
                         .content("""
                             {"nombreUsuario":"%s","contrasena":"%s","nombreCompleto":"Paciente Prueba",
                              "fechaNacimiento":"1995-05-20","telefono":"%010d",
-                             "email":"%s@prueba.com","medioContacto":"WhatsApp"}
+                             "email":"%s@prueba.com","medioContacto":"WHATSAPP"}
                             """.formatted(usuario, CONTRASENA_VALIDA, suffix % 10_000_000_000L, usuario)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

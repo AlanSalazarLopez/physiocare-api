@@ -201,7 +201,7 @@ class PacienteUpdateSmokeTest {
               "fechaNacimiento": "%s",
               "telefono": "%s",
               "email": "paciente@correo.com",
-              "medioContacto": "WhatsApp"
+              "medioContacto": "WHATSAPP"
             }
             """.formatted(nombre, fechaNacimiento, telefono);
     }

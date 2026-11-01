@@ -84,7 +84,7 @@ class PacienteFlowIntegrationTest extends BaseIntegrationTest {
                  .fechaNacimiento(LocalDate.of(1995, 5, 20))
                  .telefono("4421234567")
                  .email("juan.perez@example.com")
-                 .medioContacto("WhatsApp")
+                 .medioContacto("WHATSAPP")
                  .build();
 
          PacienteCreadoResponse response = pacienteService.crearPacienteAutogenerado(request);
