@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.dto.auth;
 
+import com.physiocare.physiocare.validation.ReglasContrasena;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +25,7 @@ public class RegisterRequest {
     private String nombreUsuario;
 
     @NotBlank(message = "La contraseña es obligatoria")
-    @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+    @Pattern(regexp = ReglasContrasena.REGEX, message = ReglasContrasena.MENSAJE)
     private String contrasena;
 
     @NotBlank(message = "El nombre completo es obligatorio")

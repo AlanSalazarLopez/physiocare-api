@@ -1,8 +1,10 @@
 package com.physiocare.physiocare.controller;
 
+import com.physiocare.physiocare.dto.usuario.CambiarContrasenaRequest;
 import com.physiocare.physiocare.dto.usuario.UsuarioResponse;
 import com.physiocare.physiocare.security.UsuarioPrincipal;
 import com.physiocare.physiocare.service.UsuarioService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.constraints.Pattern;
 
 import java.util.List;
-import java.util.Map;
 import org.springframework.validation.annotation.Validated;
 
 @Validated
@@ -53,12 +54,12 @@ public class UsuarioController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> cambiarContrasena(
             @AuthenticationPrincipal UsuarioPrincipal principal,
-            @RequestBody Map<String, String> request) {
-        
-        String contrasenaActual = request.get("contrasenaActual");
-        String nuevaContrasena = request.get("nuevaContrasena");
-        
-        usuarioService.cambiarContrasena(principal.getIdUsuario(), contrasenaActual, nuevaContrasena);
+            @Valid @RequestBody CambiarContrasenaRequest request) {
+
+        usuarioService.cambiarContrasena(
+                principal.getIdUsuario(),
+                request.getContrasenaActual(),
+                request.getNuevaContrasena());
         return ResponseEntity.noContent().build();
     }
 }

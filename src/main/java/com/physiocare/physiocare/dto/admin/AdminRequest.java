@@ -1,6 +1,8 @@
 package com.physiocare.physiocare.dto.admin;
 
+import com.physiocare.physiocare.validation.ReglasContrasena;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,7 +21,7 @@ public class AdminRequest {
     private String nombreUsuario;
 
     @NotBlank(message = "La contraseña es obligatoria")
-    @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+    @Pattern(regexp = ReglasContrasena.REGEX, message = ReglasContrasena.MENSAJE)
     private String contrasena;
 
     // --- Dato de Perfil Admin (según Mapeo de Entidades) ---

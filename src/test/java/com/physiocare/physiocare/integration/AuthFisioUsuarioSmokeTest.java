@@ -21,6 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Auth - flujo completo (JWT real por HTTP)")
 class AuthFlowIntegrationTest extends BaseIntegrationTest {
 
+     // Contraseña que cumple la regla de B11 (8+, mayúscula, minúscula, número y símbolo).
+     // El registro público la exige por HTTP; el login de estas pruebas debe usar la misma.
+     private static final String CONTRASENA_VALIDA = "Segura123!";
+
      // RegisterRequest.nombreUsuario exige 4-20 caracteres; sufijoUnico()
      // (System.nanoTime()) es demasiado largo para este endpoint específico.
      private String sufijoCorto() {
@@ -100,7 +104,7 @@ class AuthFlowIntegrationTest extends BaseIntegrationTest {
 
          mockMvc.perform(post("/api/auth/login")
                          .contentType(MediaType.APPLICATION_JSON)
-                         .content(bodyLogin(username, "password123")))
+                         .content(bodyLogin(username, CONTRASENA_VALIDA)))
                  .andExpect(status().isOk())
                  .andExpect(jsonPath("$.token").exists())
                  .andExpect(jsonPath("$.nombreUsuario").value(username));
@@ -175,14 +179,14 @@ class AuthFlowIntegrationTest extends BaseIntegrationTest {
          return """
              {
                "nombreUsuario": "%s",
-               "contrasena": "password123",
+               "contrasena": "%s",
                "nombreCompleto": "Usuario de Prueba",
                "email": "%s@correo.com",
                "fechaNacimiento": "1995-06-15",
                "telefono": "4271234567",
                "medioContacto": "EMAIL"
              }
-             """.formatted(username, username);
+             """.formatted(username, CONTRASENA_VALIDA, username);
      }
 
      private String bodyLogin(String username, String contrasena) {
