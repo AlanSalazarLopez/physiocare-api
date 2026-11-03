@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.integration;
 
+import com.physiocare.physiocare.model.Admin;
 import com.physiocare.physiocare.model.Paciente;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,8 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * B11: contraseña fuerte en el servidor (registro público y cambio de contraseña).
- * Las rutas de crear fisioterapeuta y admin se agregan aquí cuando se confirmen.
+ * B11: contraseña fuerte en el servidor (registro público, crear fisioterapeuta,
+ * crear administrador y cambio de contraseña).
  */
 class ContrasenaFuerteIntegrationTest extends BaseIntegrationTest {
 
@@ -138,5 +139,76 @@ class ContrasenaFuerteIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"contrasenaActual\":\"Segura123!\",\"nuevaContrasena\":\"OtraSegura456#\"}"))
                 .andExpect(status().isNoContent());
+    }
+
+    // ---------- Crear fisioterapeuta y crear administrador (solo ADMIN) ----------
+
+    private String jsonFisio(String contrasena) {
+        String username = usernameCorto();
+        return """
+                {"nombreUsuario":"%s","contrasena":"%s","nombreCompleto":"Fisio Prueba","telefono":"%s","correo":"%s@prueba.com","especialidad":"Ortopedia"}
+                """.formatted(username, contrasena, telefonoUnico(), username);
+    }
+
+    private String jsonAdmin(String contrasena) {
+        return """
+                {"nombreUsuario":"%s","contrasena":"%s","nombreAdmin":"Admin Prueba"}
+                """.formatted(usernameCorto(), contrasena);
+    }
+
+    private Admin crearAdminAutenticable() {
+        return authService.registrarAdmin("admin." + sufijoUnico(), "password123", "Admin Test");
+    }
+
+    @ParameterizedTest(name = "fisioterapeuta con contraseña débil rechazada: {0}")
+    @ValueSource(strings = {"password123", "PASSWORD123!", "Password!!!", "Password123", "Pa1!"})
+    @DisplayName("VALIDACIÓN: crear fisioterapeuta rechaza contraseñas que incumplen la regla con 400")
+    void crearFisioRechazaContrasenaDebil(String contrasena) throws Exception {
+        Admin admin = crearAdminAutenticable();
+
+        mockMvc.perform(post("/api/fisioterapeutas")
+                        .with(authentication(autenticarComo(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonFisio(contrasena)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.contrasena").exists());
+    }
+
+    @Test
+    @DisplayName("CONTRATO: crear fisioterapeuta acepta una contraseña que cumple la regla")
+    void crearFisioAceptaContrasenaFuerte() throws Exception {
+        Admin admin = crearAdminAutenticable();
+
+        mockMvc.perform(post("/api/fisioterapeutas")
+                        .with(authentication(autenticarComo(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonFisio("Segura123!")))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    @ParameterizedTest(name = "admin con contraseña débil rechazada: {0}")
+    @ValueSource(strings = {"password123", "PASSWORD123!", "Password!!!", "Password123", "Pa1!"})
+    @DisplayName("VALIDACIÓN: crear administrador rechaza contraseñas que incumplen la regla con 400")
+    void crearAdminRechazaContrasenaDebil(String contrasena) throws Exception {
+        Admin admin = crearAdminAutenticable();
+
+        mockMvc.perform(post("/api/admin")
+                        .with(authentication(autenticarComo(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonAdmin(contrasena)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.contrasena").exists());
+    }
+
+    @Test
+    @DisplayName("CONTRATO: crear administrador acepta una contraseña que cumple la regla")
+    void crearAdminAceptaContrasenaFuerte() throws Exception {
+        Admin admin = crearAdminAutenticable();
+
+        mockMvc.perform(post("/api/admin")
+                        .with(authentication(autenticarComo(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonAdmin("Segura123!")))
+                .andExpect(status().is2xxSuccessful());
     }
 }
