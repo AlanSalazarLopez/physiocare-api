@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.dto.fisioterapeuta;
 
+import com.physiocare.physiocare.validation.MaximoBytesBcrypt;
 import com.physiocare.physiocare.validation.ReglasContrasena;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -22,6 +23,7 @@ public class FisioterapeutaRequest {
     private String nombreUsuario;
 
     @NotBlank(message = "La contraseña es obligatoria")
+    @MaximoBytesBcrypt
     @Pattern(regexp = ReglasContrasena.REGEX, message = ReglasContrasena.MENSAJE)
     private String contrasena;
 

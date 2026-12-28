@@ -1,5 +1,6 @@
 package com.physiocare.physiocare.dto.admin;
 
+import com.physiocare.physiocare.validation.MaximoBytesBcrypt;
 import com.physiocare.physiocare.validation.ReglasContrasena;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -21,6 +22,7 @@ public class AdminRequest {
     private String nombreUsuario;
 
     @NotBlank(message = "La contraseña es obligatoria")
+    @MaximoBytesBcrypt
     @Pattern(regexp = ReglasContrasena.REGEX, message = ReglasContrasena.MENSAJE)
     private String contrasena;
 

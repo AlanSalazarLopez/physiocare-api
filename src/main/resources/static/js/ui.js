@@ -18,7 +18,8 @@ export function hoyISO() {
 }
 
 // Abre un diálogo. `contenido` puede ser HTML (string) o un nodo. Devuelve {cuerpo, cerrar}.
-export function abrirModal({ titulo, contenido }) {
+// `fijo: true` impide cerrarlo con Escape o con un clic fuera (solo con sus botones).
+export function abrirModal({ titulo, contenido, fijo = false }) {
   const fondo = document.createElement('div');
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `
@@ -31,13 +32,13 @@ export function abrirModal({ titulo, contenido }) {
   if (typeof contenido === 'string') cuerpo.innerHTML = contenido;
   else cuerpo.append(contenido);
 
-  const alTecla = (e) => { if (e.key === 'Escape') cerrar(); };
+  const alTecla = (e) => { if (e.key === 'Escape' && !fijo) cerrar(); };
   function cerrar() {
     document.removeEventListener('keydown', alTecla);
     fondo.remove();
   }
   document.addEventListener('keydown', alTecla);
-  fondo.addEventListener('mousedown', (e) => { if (e.target === fondo) cerrar(); });
+  fondo.addEventListener('mousedown', (e) => { if (e.target === fondo && !fijo) cerrar(); });
   document.body.append(fondo);
 
   const primero = cuerpo.querySelector('input, select, textarea, button');

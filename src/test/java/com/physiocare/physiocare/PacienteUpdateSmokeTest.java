@@ -139,15 +139,15 @@ class PacienteUpdateSmokeTest {
     }
 
     @Test
-    @DisplayName("B1 - teléfono que ya usa otro paciente responde 422")
-    void telefonoDuplicado() throws Exception {
+    @DisplayName("B1 - dos pacientes pueden compartir teléfono")
+    void telefonoCompartido() throws Exception {
         String telefonoDelPrimero = telefonoUnico();
         crearPaciente("Primero Paciente", telefonoDelPrimero);
         Integer idSegundo = crearPaciente("Segundo Paciente", telefonoUnico());
 
         actualizar(idSegundo, cuerpo("Segundo Paciente", "1990-01-01", telefonoDelPrimero), comoAdmin)
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.status").value(422));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.telefono").value(telefonoDelPrimero));
     }
 
     // ------------------------------------------------------------------

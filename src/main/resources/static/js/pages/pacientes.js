@@ -244,7 +244,8 @@ export function render(vista) {
   // El API genera usuario y contraseña temporal: se muestran una sola vez.
   function credenciales(r) {
     const { cuerpo, cerrar } = abrirModal({
-      titulo: 'Paciente registrado',
+            titulo: 'Paciente registrado',
+      fijo: true,
       contenido: `
         <p class="msg"></p>
         <div class="credencial">

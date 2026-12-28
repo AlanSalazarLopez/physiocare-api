@@ -3,7 +3,6 @@ package com.physiocare.physiocare.service;
 import com.physiocare.physiocare.dto.paciente.PacienteCreadoResponse;
 import com.physiocare.physiocare.dto.paciente.PacienteRequest;
 import com.physiocare.physiocare.dto.paciente.PacienteResponse;
-import com.physiocare.physiocare.exception.NegocioException;
 import com.physiocare.physiocare.exception.ResourceNotFoundException;
 import com.physiocare.physiocare.model.Paciente;
 import com.physiocare.physiocare.model.Rol;
@@ -17,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -106,14 +107,12 @@ public class PacienteService {
 
     /**
      * B1: edita los datos del paciente. No toca usuario ni contraseña.
-     * 404 si no existe; 422 si el teléfono ya lo usa otro paciente.
+     * 404 si no existe. Varios pacientes pueden compartir teléfono.
      */
     @Transactional
     public PacienteResponse actualizarPerfil(Long idPaciente, PacienteRequest request) {
         Paciente paciente = pacienteRepository.findById(idPaciente)
                 .orElseThrow(() -> new ResourceNotFoundException("Paciente", idPaciente.toString()));
-
-        validarTelefonoDisponible(request.getTelefono(), idPaciente);
 
         paciente.setNombreCompleto(request.getNombreCompleto());
         paciente.setFechaNacimiento(request.getFechaNacimiento());
@@ -137,19 +136,6 @@ public class PacienteService {
         }
     }
 
-    /**
-     * B1: un teléfono vacío no se valida (el campo es opcional). Se consulta antes de
-     * modificar la entidad, para no disparar un flush con datos a medio cambiar.
-     */
-    private void validarTelefonoDisponible(String telefono, Long idPaciente) {
-        if (telefono == null || telefono.isBlank()) {
-            return;
-        }
-        if (pacienteRepository.existsByTelefonoAndIdUsuarioNot(telefono, idPaciente)) {
-            throw new NegocioException("El teléfono ya está registrado en otro paciente.");
-        }
-    }
-
     private String generarUsernameBase(String nombreCompleto) {
         String textoLimpio = Normalizer.normalize(nombreCompleto.trim().toLowerCase(), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
@@ -162,15 +148,23 @@ public class PacienteService {
         return textoLimpio + ".pac";
     }
 
+    // Garantiza al menos un carácter de cada grupo que exige ReglasContrasena.
     private String generarPasswordTemporal(int longitud) {
-        String caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$!";
+        String[] grupos = {"ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789", "#$!"};
+        String todos = String.join("", grupos);
         SecureRandom random = new SecureRandom();
-        StringBuilder sb = new StringBuilder(longitud);
+        List<Character> letras = new ArrayList<>();
 
-        for (int i = 0; i < longitud; i++) {
-            sb.append(caracteres.charAt(random.nextInt(caracteres.length())));
+        for (String grupo : grupos) {
+            letras.add(grupo.charAt(random.nextInt(grupo.length())));
         }
+        while (letras.size() < longitud) {
+            letras.add(todos.charAt(random.nextInt(todos.length())));
+        }
+        Collections.shuffle(letras, random);
 
+        StringBuilder sb = new StringBuilder(longitud);
+        letras.forEach(sb::append);
         return sb.toString();
     }
 
