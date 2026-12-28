@@ -1,0 +1,174 @@
+/* PhysioCare · tokens y estilos base. Fuente: sección 4 de la guía. */
+:root {
+  --azul: #073A6B;
+  --turquesa: #0097A7;
+  --turquesa-hover: #008f9f;
+  --fondo: #F5F9FC;
+  --blanco: #ffffff;
+  --borde: #D6E3EA;
+  --celeste: #E3F6F8;
+  --rojo: #c62828;
+
+  /* Fuentes: Daytona y Cambria no son fuentes web garantizadas (decisión pendiente). */
+  --fuente-titulo: 'Daytona', 'Segoe UI', system-ui, sans-serif;
+  --fuente-texto: 'Cambria', Georgia, serif;
+
+  --radio-boton: 6px;
+  --radio-tarjeta: 12px;
+  --sombra: 0 2px 10px rgba(7, 58, 107, .08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--fondo);
+  color: var(--azul);
+  font-family: var(--fuente-texto);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1, h2, h3 { font-family: var(--fuente-titulo); margin: 0 0 .5em; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; }
+
+:focus-visible { outline: 3px solid var(--turquesa); outline-offset: 2px; }
+
+/* ---------- Botones ---------- */
+.btn {
+  font: 700 .95rem var(--fuente-titulo);
+  padding: .6em 1.2em;
+  border-radius: var(--radio-boton);
+  border: 1.5px solid var(--turquesa);
+  background: var(--turquesa);
+  color: var(--blanco);
+  cursor: pointer;
+}
+.btn:hover { background: var(--turquesa-hover); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn--secundario { background: var(--blanco); color: var(--azul); }
+.btn--secundario:hover { background: var(--celeste); }
+.btn--peligro { background: var(--rojo); border-color: var(--rojo); }
+.btn--compacto { padding: .3em .7em; font-size: .85rem; }
+
+/* ---------- Formularios ---------- */
+.campo { display: grid; gap: .3rem; margin-bottom: 1rem; }
+.campo label { font-weight: 700; }
+.campo input, .campo select, .campo textarea {
+  font: inherit;
+  padding: .55em .7em;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio-boton);
+  background: var(--blanco);
+  color: var(--azul);
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--turquesa); }
+.campo--error input { border-color: var(--rojo); }
+.error-campo { color: var(--rojo); font-size: .85rem; }
+.mensaje-error {
+  color: var(--rojo);
+  background: #fdecea;
+  border: 1px solid #f3bcb8;
+  border-radius: var(--radio-boton);
+  padding: .6em .8em;
+  margin-bottom: 1rem;
+}
+
+/* ---------- Tarjetas y tablas ---------- */
+.tarjeta {
+  background: var(--blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra);
+  padding: 1.25rem;
+}
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th, .tabla td { text-align: left; padding: .7em .9em; border-bottom: 1px solid var(--borde); }
+.tabla th { font-family: var(--fuente-titulo); }
+.tabla td:last-child, .tabla th:last-child { text-align: center; }
+
+/* ---------- Login ---------- */
+.login {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+.login .tarjeta { width: min(100%, 400px); padding: 2rem; }
+.logo { display: block; max-width: 220px; max-height: 90px; object-fit: contain; margin: 0 auto 1.25rem; }
+.marca { font: 700 1.5rem var(--fuente-titulo); text-align: center; margin-bottom: 1.25rem; }
+
+/* ---------- Shell ---------- */
+.shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.menu {
+  background: var(--blanco);
+  border-right: 1px solid var(--borde);
+  padding: 1.25rem .75rem;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+.menu .logo { margin: 0 auto 1rem; max-width: 170px; }
+.menu a, .menu button {
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: var(--azul);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio-boton);
+  padding: .6em .8em;
+  cursor: pointer;
+}
+.menu a:hover, .menu button:hover { background: var(--fondo); }
+.menu a[aria-current="page"] { background: var(--celeste); font-weight: 700; }
+.menu .usuario { margin-top: auto; padding: .8em; border-top: 1px solid var(--borde); font-size: .85rem; }
+.menu .usuario strong { display: block; }
+.vista { padding: 1.5rem 2rem; min-width: 0; }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .menu { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--borde); }
+  .menu .logo, .menu .usuario { display: none; }
+  .vista { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Barras, tablas y etiquetas ---------- */
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.barra h1 { margin: 0; }
+.barra-acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+.tabla-contenedor { overflow-x: auto; padding: .5rem; }
+.tabla .acciones { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; border-bottom: 0; }
+.tabla tr { border-bottom: 1px solid var(--borde); }
+.fila-inactiva td { color: #6b7f90; }
+.etiqueta { font-size: .75rem; background: var(--celeste); border-radius: 999px; padding: .1em .6em; margin-left: .4em; }
+.vacio { text-align: center; padding: 1.5rem; margin: 0; }
+
+/* ---------- Modal ---------- */
+.modal-fondo {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(7, 58, 107, .35);
+  display: grid; place-items: center;
+  padding: 1rem; overflow-y: auto;
+}
+.modal { width: min(100%, 560px); max-height: 92vh; overflow-y: auto; }
+.modal-pie { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+@media (max-width: 520px) { .dos-columnas { grid-template-columns: 1fr; } }
+.detalle { display: grid; grid-template-columns: 11rem 1fr; gap: .5rem 1rem; margin: 0; }
+.detalle dt { font-weight: 700; }
+.detalle dd { margin: 0; overflow-wrap: anywhere; }
+.credencial { display: grid; gap: .6rem; background: var(--celeste); border-radius: var(--radio-boton); padding: 1rem; margin: 1rem 0; }
+.credencial span { display: block; font-size: .85rem; }
+.credencial strong { font-size: 1.15rem; user-select: all; }
+.nota { font-size: .9rem; }
+
+/* ---------- Avisos ---------- */
+#toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: grid; gap: .5rem; }
+.toast { background: var(--azul); color: var(--blanco); border-radius: var(--radio-boton); padding: .7em 1em; box-shadow: var(--sombra); max-width: 22rem; }
+.toast--error { background: var(--rojo); }
