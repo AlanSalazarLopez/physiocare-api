@@ -27,12 +27,7 @@ const MENUS = {
 
 // Páginas construidas. Cada módulo exporta render(vista, sesion).
 // Las que no estén aquí muestran un marcador "en construcción".
-const PAGINAS = {
-  inicio: (vista, s) => {
-    vista.innerHTML = '<h1></h1><p>Elige una opción del menú para comenzar.</p>';
-    vista.querySelector('h1').textContent = `Hola, ${s.nombre ?? s.nombreUsuario}`;
-  },
-};
+const PAGINAS = {};
 
 const app = document.getElementById('app');
 

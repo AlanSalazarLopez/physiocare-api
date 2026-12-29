@@ -16,8 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -45,7 +43,7 @@ public class PacienteService {
             usernameFinal = usernameBase + contador++;
         }
 
-        String contrasenaTemporal = generarPasswordTemporal(10);
+        String contrasenaTemporal = generarPasswordTemporal();
 
         Usuario usuario = new Usuario();
         usuario.setNombreUsuario(usernameFinal);
@@ -148,24 +146,16 @@ public class PacienteService {
         return textoLimpio + ".pac";
     }
 
-    // Garantiza al menos un carácter de cada grupo que exige ReglasContrasena.
-    private String generarPasswordTemporal(int longitud) {
-        String[] grupos = {"ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789", "#$!"};
-        String todos = String.join("", grupos);
+    // Fácil de dictar y cumple ReglasContrasena, por ejemplo: Luna-Roble-4827
+    private String generarPasswordTemporal() {
+        String[] palabras = {"Sol", "Luna", "Mar", "Rio", "Monte", "Nube", "Roble", "Pino", "Flor", "Lago",
+                "Campo", "Cielo", "Piedra", "Viento", "Arena", "Bosque", "Puente", "Trigo", "Faro", "Isla",
+                "Coral", "Brisa", "Selva", "Valle", "Cedro", "Perla", "Delfin", "Tigre", "Zorro", "Lince",
+                "Girasol", "Naranja", "Limon", "Mango", "Cereza", "Cometa", "Estrella", "Planeta", "Puerto", "Jardin"};
         SecureRandom random = new SecureRandom();
-        List<Character> letras = new ArrayList<>();
-
-        for (String grupo : grupos) {
-            letras.add(grupo.charAt(random.nextInt(grupo.length())));
-        }
-        while (letras.size() < longitud) {
-            letras.add(todos.charAt(random.nextInt(todos.length())));
-        }
-        Collections.shuffle(letras, random);
-
-        StringBuilder sb = new StringBuilder(longitud);
-        letras.forEach(sb::append);
-        return sb.toString();
+        int primera = random.nextInt(palabras.length);
+        int segunda = (primera + 1 + random.nextInt(palabras.length - 1)) % palabras.length;
+        return "%s-%s-%04d".formatted(palabras[primera], palabras[segunda], random.nextInt(10_000));
     }
 
     public PacienteResponse mapearAResponse(Paciente p) {
