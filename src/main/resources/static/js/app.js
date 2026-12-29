@@ -8,14 +8,14 @@ const MENUS = {
     ['pacientes', 'Pacientes'],
     ['citas', 'Citas'],
     ['expedientes', 'Expedientes clínicos'],
-    ['usuarios', 'Usuarios'],
+    ['usuarios', 'Usuarios'], ['perfil', 'Mi cuenta'],
   ],
   FISIOTERAPEUTA: [
     ['inicio', 'Inicio'],
     ['citas', 'Mis citas'],
     ['expedientes', 'Expedientes clínicos'],
     ['tratamientos', 'Tratamientos'],
-    ['notas', 'Notas de evolución'],
+    ['notas', 'Notas de evolución'], ['perfil', 'Mi cuenta'],
   ],
   PACIENTE: [
     ['inicio', 'Inicio'],
@@ -85,7 +85,8 @@ async function navegar() {
   let modulo = null;
   try {
     modulo = await import(`./pages/${ruta}.js`);
-  } catch {
+  } catch (err) {
+    console.error(err);
     modulo = null; // aún no existe: se muestra el marcador
   }
   if (rutaActual() !== ruta) return; // la persona ya navegó a otra parte
