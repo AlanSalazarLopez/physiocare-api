@@ -124,6 +124,14 @@ public class ReservaService {
         return respuesta(cita);
     }
 
+    @Transactional(readOnly = true)
+    public String tokenDe(Long idCita) {
+        if (!citas.existsById(idCita)) {
+            throw new ResourceNotFoundException("Cita", idCita);
+        }
+        return firmar(idCita);
+    }
+
     private Cita porToken(String token) {
         String[] partes = token == null ? new String[0] : token.split("\\.", 2);
         if (partes.length == 2 && partes[0].matches("\\d{1,18}")) {

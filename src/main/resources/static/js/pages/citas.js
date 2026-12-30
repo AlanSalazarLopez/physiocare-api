@@ -30,6 +30,30 @@ function dialogo(titulo, campos, enviar) {
   };
 }
 
+// Fecha local de mañana en formato AAAA-MM-DD.
+const manana = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toLocaleDateString('en-CA');
+};
+
+// Abre WhatsApp con el mensaje escrito; la persona solo presiona Enviar.
+async function whatsapp(c) {
+  const ventana = window.open('', '_blank'); // antes de esperar, para que el navegador no la bloquee
+  try {
+    const [p, { token }] = await Promise.all([api(`/api/pacientes/${c.idPaciente}`), api(`/api/enlaces-reserva/${c.idCita}`)]);
+    if (!/^\d{10}$/.test(p.telefono ?? '')) throw new Error('El paciente no tiene un teléfono de 10 dígitos.');
+    const inicio = c.fecha === manana() ? 'te recordamos tu cita de mañana' : 'tu cita quedó registrada';
+    const texto = `Hola ${p.nombreCompleto}, ${inicio}: ${fechaCorta(c.fecha)} a las ${c.horaInicio.slice(0, 5)} con ${c.nombreFisioterapeuta}. ` +
+      `Para verla o cancelarla: ${location.origin}/reservar.html#${token}`;
+    const url = `https://wa.me/52${p.telefono}?text=${encodeURIComponent(texto)}`;
+    if (ventana) { ventana.opener = null; ventana.location = url; } else location.href = url;
+  } catch (err) {
+    ventana?.close();
+    toast(err.message, 'error');
+  }
+}
+
 export async function render(vista, s) {
   if (s.rol === 'PACIENTE') return (await import('./mis-citas.js')).render(vista, s);
   const admin = s.rol === 'ADMIN';
@@ -63,6 +87,7 @@ export async function render(vista, s) {
         <td>${esc(c.estado)}</td><td>${esc(c.estadoAsistencia || 'PENDIENTE')}</td><td>${c.monto != null ? '$' + Number(c.monto).toFixed(2) : '—'}</td>
         <td class="acciones">${c.estado === 'PENDIENTE' ? boton('confirmar', 'Confirmar', c.idCita) : ''}
         ${cobrable ? boton('cobro', 'Asistencia y pago', c.idCita) : ''}
+        ${admin && abierta && c.fecha >= hoyISO() ? boton('whats', c.fecha === manana() ? 'WhatsApp: recordatorio' : 'WhatsApp: confirmación', c.idCita) : ''}
         ${admin && abierta ? boton('mover', 'Modificar', c.idCita) + boton('cancelar', 'Cancelar', c.idCita) : ''}</td></tr>`;
     }).join('');
   }
@@ -121,6 +146,7 @@ export async function render(vista, s) {
     const { a, id } = e.target.dataset;
     const c = citas.find((x) => String(x.idCita) === id);
     if (!c) return;
+    if (a === 'whats') whatsapp(c);
     if (a === 'mover') agendar(c);
     if (a === 'cobro') cobro(c);
     if (a === 'cancelar') dialogo('Cancelar cita', inp('motivo', 'Motivo de cancelación', 'text', '', 'maxlength="255"'),
