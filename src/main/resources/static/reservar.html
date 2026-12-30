@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reserva tu cita</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+</head>
+<body>
+  <main class="vista" style="max-width:32rem;margin:auto">
+    <h1>Reserva tu cita</h1>
+    <div id="caja" class="tarjeta">
+      <form id="form">
+        <div class="campo"><label>Fisioterapeuta<select name="idFisioterapeuta" required></select></label></div>
+        <div class="campo"><label>Día (lunes a viernes)<input name="fecha" type="date" required></label></div>
+        <div class="campo"><label>Hora<select name="horaInicio" required></select></label></div>
+        <div class="campo"><label>Nombre completo<input name="nombreCompleto" required></label></div>
+        <div class="campo"><label>Fecha de nacimiento<input name="fechaNacimiento" type="date" required></label></div>
+        <div class="campo"><label>Teléfono (10 dígitos)<input name="telefono" type="tel" required></label></div>
+        <div class="campo"><label>Correo (opcional)<input name="email" type="email"></label></div>
+        <div class="campo"><label>Motivo (opcional)<input name="motivo" maxlength="255"></label></div>
+        <details><summary>Aviso de privacidad</summary>
+          <p>BORRADOR: la clínica usará tus datos solo para agendar y atender tu cita. Falta el aviso completo.</p></details>
+        <p><label><input name="aceptaAviso" type="checkbox" required> Acepto el aviso de privacidad</label></p>
+        <button class="btn">Reservar</button>
+      </form>
+    </div>
+    <p id="error" class="mensaje-error" role="alert" hidden></p>
+  </main>
+  <script type="module" src="/js/reservar.js"></script>
+</body>
+</html>

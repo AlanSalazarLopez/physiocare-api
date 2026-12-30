@@ -35,6 +35,8 @@ public class SecurityConfig {
      */
     private static final String[] RUTAS_PUBLICAS = {
             "/api/auth/**",
+            "/api/publico/**",
+            "/reservar.html",
             "/health",
             "/error",
             "/",

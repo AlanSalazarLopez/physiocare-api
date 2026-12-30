@@ -25,7 +25,7 @@ export async function render(vista, s) {
     const n = e.target.dataset.n;
     if (n === 'fisio') dialogo('Nuevo fisioterapeuta', inp('nombreUsuario', 'Usuario *', 'text') + clave() +
       inp('nombreCompleto', 'Nombre completo *', 'text') + inp('especialidad', 'Especialidad *', 'text') +
-      inp('telefono', 'Teléfono (10 dígitos)', 'tel') + inp('correo', 'Correo', 'email'), crear('/api/fisioterapeutas'));
+      inp('telefono', 'Teléfono (10 dígitos)', 'tel') + inp('correo', 'Correo *', 'email'), crear('/api/fisioterapeutas'));
     if (n === 'admin') dialogo('Nuevo administrador', inp('nombreUsuario', 'Usuario *', 'text') + clave() +
       inp('nombreAdmin', 'Nombre *', 'text'), crear('/api/admin'));
   };
